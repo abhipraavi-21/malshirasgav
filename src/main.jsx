@@ -3,9 +3,12 @@ import {createRoot} from 'react-dom/client'
 import {BrowserRouter,Link,NavLink,useLocation,useNavigate} from 'react-router-dom'
 import i18next from 'i18next'
 import {MotionConfig,motion,useReducedMotion,animate} from 'framer-motion'
-import {MapPin,Search,Menu,X,ChevronDown,ChevronLeft,ChevronRight,Pause,Play,Users,House,BookOpen,Map, Megaphone,FileText,Leaf,Landmark,CalendarDays,ArrowUp,ExternalLink,Receipt,HandHeart,Droplets,Download,UserRound,Printer,ShieldCheck,Languages,Contrast, Phone} from 'lucide-react'
+import {HeartPulse,MapPin,Search,Menu,X,ChevronDown,ChevronLeft,ChevronRight,Pause,Play,Users,House,BookOpen,Map, Megaphone,FileText,Leaf,Landmark,CalendarDays,ArrowUp,ExternalLink,Receipt,HandHeart,Droplets,Download,Printer,ShieldCheck,Languages,Contrast, Phone} from 'lucide-react'
 import {name,location,map,empty,provisional,stats,pages,groups,services,schemes,labels,portals,photos,photoSource,recordPages} from './content'
 import Calendar from './calendar'
+import {about} from './editorial'
+import {figures,censusStatus} from './village-data'
+import {EditorialSections,HistoricalPanels,LiteracyBars,CensusTables,DetailGuidance,SourceLinks,sourcePages} from './public-info'
 import {recordFields} from './record-fields'
 import './style.css'
 
@@ -21,7 +24,7 @@ function RouteLink({id='',children,...props}) {
  const l=useL()
  return <Link to={langPath(id,l)} {...props}>{children??pages[id]?.title[l]}</Link>
 }
-const icons=[FileText,FileText,House,Users,Receipt,Droplets,HandHeart,Megaphone,Download]
+const icons={'residence-certificate':House,'marriage-registration':Users,'property-tax':Receipt,'water-tax':Droplets,schemes:HandHeart,'grievance-support':Megaphone,'application-downloads':Download}
 const statIcons=[Users,House,BookOpen,Map]
 
 function Header({id}) {
@@ -67,9 +70,10 @@ function Hero(){
  const [idx,setIdx]=useState(0),[playing,setPlaying]=useState(false),[hover,setHover]=useState(false)
  useEffect(()=>{if(!playing||reduce||hover)return;const id=setInterval(()=>setIdx(i=>(i+1)%all.length),6500);return()=>clearInterval(id)},[playing,reduce,hover,all.length])
  const s=all[idx%all.length]
+ const templePhoto=!s.media&&s.image==='temple'
  function move(n){setPlaying(false);setIdx((idx+n+all.length)%all.length)}
  return <section className="hero" aria-roledescription={l?'carousel':'छायाचित्र मालिका'} aria-label={name[l]} onMouseEnter={()=>setHover(true)} onMouseLeave={()=>setHover(false)} onFocusCapture={()=>setHover(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHover(false)}}>
-  <picture key={s.image}><source media="(max-width: 690px)" srcSet={s.media||'/photos/'+s.image+'-small.webp'}/><img className="hero-image" src={s.media||'/photos/'+s.image+'.webp'} alt="" fetchPriority={idx===0?'high':'auto'}/></picture>
+  <picture key={s.image}><source media="(max-width: 690px)" srcSet={s.media||'/photos/'+s.image+'-small.webp'}/><img className={'hero-image'+(templePhoto?' hero-image-temple':'')} src={s.media||'/photos/'+s.image+'.webp'} alt="" fetchPriority={idx===0?'high':'auto'}/></picture>
   <div className="wrap hero-inner">
    <motion.div key={idx} className="hero-copy" initial={reduce?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.35}}>
     <span className="hero-location"><MapPin size={16}/>{location[l]}</span>
@@ -78,6 +82,7 @@ function Hero(){
     <p className="hero-description">{s.description[l]}</p>
     <div className="actions"><RouteLink id={s.link} className="button gold">{pages[s.link]?.title[l]||(l?'Learn more':'अधिक माहिती')}</RouteLink><RouteLink id="about-village" className="button outline"><T v={['गावाविषयी जाणून घ्या','Discover Our Village']}/></RouteLink></div>
    </motion.div>
+   {templePhoto&&<RouteLink id="tourism" className="hero-photo-link"><Landmark size={18}/><T v={['श्री भुलेश्वर मंदिर','Shri Bhuleshwar Temple']}/></RouteLink>}
    <div className="hero-controls" aria-label={l?'Slide controls':'छायाचित्र नियंत्रणे'}>
     <button onClick={()=>move(-1)} aria-label={i18next.t('previous',{lng:l?'en':'mr'})}><ChevronLeft size={20}/></button>
     {all.map((slide,i)=><button key={slide.image} className={'dot '+(i===idx?'selected':'')} aria-label={slide.lines[l].join(' ')} aria-current={i===idx?'true':undefined} onClick={()=>move(i-idx)}><span/></button>)}
@@ -119,7 +124,7 @@ function Catalog({kind,compact=false}){
  const filtered=all.filter(r=>(!category||r.category===category)&&matches(r,query))
  return <>
  {!compact&&<div className="filters"><input type="search" aria-label={i18next.t('search',{lng:l?'en':'mr'})} placeholder={i18next.t('search',{lng:l?'en':'mr'})} value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label={l?'Category':'वर्ग'} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{i18next.t('all',{lng:l?'en':'mr'})}</option>{[...new Set(all.map(x=>x.category).filter(Boolean))].map(c=><option value={c} key={c}>{labels[c]?.[l]||c}</option>)}</select></div>}
- <div className={'cards '+(compact?'home-cards':'')}>{filtered.map(r=>{const Icon=kind==='services'?(icons[base.findIndex(x=>x.slug===r.slug)]||FileText):HandHeart;return <RouteLink className="card service-card" id={root+'/'+r.slug} key={r.slug}><span className="tile-icon"><Icon size={23}/></span><h3>{r.title[l]}</h3>{!compact&&<p>{r.body[l]}</p>}<ChevronRight className="card-chevron" size={18}/></RouteLink>})}</div>
+ <div className={'cards '+(compact?'home-cards':'')}>{(compact?filtered.slice(0,9):filtered).map(r=>{const Icon=kind==='services'?(icons[r.slug]||FileText):HandHeart;return <RouteLink className="card service-card" id={root+'/'+r.slug} key={r.slug}><span className="tile-icon"><Icon size={23}/></span><h3>{r.title[l]}</h3>{!compact&&<p>{r.body[l]}</p>}<ChevronRight className="card-chevron" size={18}/></RouteLink>})}</div>
  {!filtered.length&&<Empty v={['जुळणारे निकाल नाहीत.','No matching results.']}/>}
  </>
 }
@@ -131,8 +136,8 @@ function AboutBlock({onHome=true}){
  return <section className="section about-section"><div className="wrap editorial">
   <figure><img src="/photos/landscape-small.webp" alt={photos[2][l+1]} loading="lazy"/><figcaption>{photos[2][l+1]}</figcaption></figure>
   <div><p className="eyebrow"><T v={['आपलं गाव, आपला अभिमान','Our village']}/></p><h2><T v={['आपलं माळशिरस, आपला अभिमान.','Our Malshiras, Our Pride.']}/></h2>
-  <p>{pages['about-village'].body[l]}</p><p><T v={['गावाची परंपरा आणि सामाजिक एकोपा जपत लोकसहभाग, पारदर्शक प्रशासन आणि शाश्वत विकासातून स्वयंपूर्ण गाव घडवणे ही प्रस्तावित दिशा आहे.','The proposed village vision builds on community participation, transparent governance and sustainable development.']}/></p>
-  <div className="highlights">{[[Landmark,'ऐतिहासिक वारसा','Historical heritage'],[Leaf,'कृषी संस्कृती','Agricultural culture'],[Users,'सामाजिक एकोपा','Community unity'],[Droplets,'शाश्वत विकास','Sustainable development']].map(([Icon,m,e])=><span key={e}><Icon size={20}/>{l?e:m}</span>)}</div>
+  {(onHome?[about[0],about[2]]:about).map(paragraph=><p key={paragraph[1]}>{paragraph[l]}</p>)}
+  {onHome&&<div className="highlights">{[[Landmark,'ऐतिहासिक वारसा','Historical heritage'],[Leaf,'कृषी संस्कृती','Agricultural culture'],[Users,'सामाजिक एकोपा','Community unity'],[Droplets,'शाश्वत विकास','Sustainable development']].map(([Icon,m,e])=><span key={e}><Icon size={20}/>{l?e:m}</span>)}</div>}
   <RouteLink id={onHome?'about-village':'history'} className="button primary"><T v={onHome?['गावाविषयी अधिक जाणून घ्या','Explore Our Village']:pages.history.title}/></RouteLink></div>
  </div></section>
 }
@@ -144,16 +149,17 @@ function Home(){
  <section className="notice-bar"><div className="wrap"><strong><Megaphone size={20}/><T v={['महत्त्वाच्या सूचना','Announcements']}/></strong><span>{latest?<RouteLink id={'notices/'+latest.slug}>{latest.title[l]} {latest.date&&<time dateTime={latest.date}> · {latest.date}</time>}</RouteLink>:<T v={['सध्या कोणतीही मंजूर सूचना उपलब्ध नाही.','There are currently no approved notices.']}/>}</span><RouteLink id="notices"><T v={['सर्व सूचना','All notices']}/></RouteLink></div></section>
  <section className="section"><div className="wrap"><SectionHead eyebrow={l?'Resident resources':'ग्रामस्थांसाठी'} heading={pages['citizen-services'].title[l]} body={pages['citizen-services'].body[l]}><RouteLink id="citizen-services" className="button subtle"><T v={['सर्व सेवा','All services']}/></RouteLink></SectionHead><Catalog kind="services" compact/></div></section>
  <AboutBlock/>
- <section className="section priorities"><div className="wrap"><SectionHead eyebrow={l?'Proposed development vision':'प्रस्तावित विकास दिशा'} heading={pages['vision-mission'].title[l]} body={pages['vision-mission'].body[l]}><RouteLink id="vision-mission" className="button outline"><T v={['विकासाची उद्दिष्टे','Development objectives']}/></RouteLink></SectionHead></div></section>
+ <section className="section priorities"><div className="wrap"><SectionHead eyebrow={l?'Proposed development vision':'प्रस्तावित विकास दिशा'} heading={pages['vision-mission'].title[l]} body={pages['vision-mission'].body[l]}><RouteLink id="vision-mission" className="button outline"><T v={['विकासाची उद्दिष्टे','Development objectives']}/></RouteLink></SectionHead><div className="priority-links">{[[BookOpen,'education',['शाळा, शिष्यवृत्ती आणि डिजिटल अध्ययन.','Schools, scholarships and digital learning.']],[HeartPulse,'healthcare',['प्राथमिक आरोग्य, लसीकरण आणि पोषण.','Primary care, immunisation and nutrition.']],[Leaf,'agriculture',['मृदा परीक्षण, सिंचन, पीक विमा आणि बाजार.','Soil testing, irrigation, crop insurance and markets.']],[ShieldCheck,'development-works',['रस्ते, पाणी आणि सार्वजनिक सुविधांची प्रस्तावित दिशा.','Proposed priorities for roads, water and public facilities.']]].map(([Icon,id,copy])=><RouteLink key={id} id={id}><Icon size={22}/><strong>{pages[id].title[l]}</strong><span>{copy[l]}</span></RouteLink>)}</div></div></section>
  <section className="section"><div className="wrap"><SectionHead heading={l?'Shri Bhuleshwar Temple':'श्री भुलेश्वर मंदिर'} body={pages.tourism.body[l]}><RouteLink id="tourism" className="button subtle"><T v={['मंदिराविषयी','Explore heritage']}/></RouteLink></SectionHead><Gallery/></div></section>
  </>
 }
 function Gallery(){
  const l=useL(),{items}=useContext(Content)
- const images=[...photos.map(([key,m,e,suffix])=>({key,title:[m,e],category:key==='landscape'?'landscape':'heritage',small:'/photos/'+key+'-small.webp',full:'/photos/'+key+'.webp',source:photoSource(suffix)})),...items.filter(r=>r.kind==='gallery'&&r.media&&/\.(webp|png|jpg)$/.test(r.media)).map(r=>({...r,key:r.slug,small:r.media,full:r.media}))]
+ const images=[...photos.map(([key,m,e,suffix])=>({key,title:[m,e],category:key==='landscape'?'village':key==='temple'?'temple':'heritage',small:'/photos/'+key+'-small.webp',full:'/photos/'+key+'.webp',source:photoSource(suffix)})),...items.filter(r=>r.kind==='gallery'&&r.media&&/\.(webp|png|jpg)$/.test(r.media)).map(r=>({...r,key:r.slug,small:r.media,full:r.media}))]
  const [filter,setFilter]=useState(''),[active,setActive]=useState(null)
+ const galleryLabels={village:['गावाचा परिसर','Village landscape'],temple:['मंदिर','Temple'],heritage:['वारसा','Heritage'],agriculture:['शेती','Agriculture'],'community-facilities':['सार्वजनिक सुविधा','Community facilities'],landscape:['परिसर','Landscape']}
  const videos=items.filter(r=>r.kind==='gallery'&&r.category==='video'&&r.url?.startsWith('https://'))
- return <><div className="filters"><select aria-label={l?'Photo category':'छायाचित्र वर्ग'} value={filter} onChange={e=>setFilter(e.target.value)}><option value="">{i18next.t('all',{lng:l?'en':'mr'})}</option><option value="heritage">{l?'Heritage':'वारसा'}</option><option value="landscape">{l?'Landscape':'परिसर'}</option>{[...new Set(images.map(im=>im.category))].filter(c=>c&&c!=='heritage'&&c!=='landscape').map(c=><option key={c}>{c}</option>)}</select></div>
+ return <><div className="filters"><select aria-label={l?'Photo category':'छायाचित्र वर्ग'} value={filter} onChange={e=>setFilter(e.target.value)}><option value="">{i18next.t('all',{lng:l?'en':'mr'})}</option>{[...new Set(images.map(im=>im.category).filter(Boolean))].map(c=><option value={c} key={c}>{galleryLabels[c]?.[l]||c}</option>)}</select></div>
  <div className="gallery">{images.filter(img=>!filter||img.category===filter).map(img=><figure key={img.key}><button onClick={e=>{setActive(img);e.currentTarget.closest('section').querySelector('dialog').showModal()}} aria-label={img.title[l]}><img src={img.small} alt={img.title[l]} loading="lazy"/></button><figcaption>{img.title[l]} {img.source&&<a href={img.source}>· Amit Chippa</a>}</figcaption></figure>)}</div>
  {videos.length>0&&<><h2>{l?'Video gallery':'व्हिडिओ दालन'}</h2><div className="link-grid">{videos.map(video=><a href={video.url} key={video.slug}>{video.title[l]} <ExternalLink size={17}/></a>)}</div></>}
  <dialog aria-label={active?.title[l]} onClose={()=>setActive(null)}>{active&&<><form method="dialog"><button aria-label={l?'Close':'बंद करा'}><X/></button></form><img src={active.full} alt={active.title[l]}/><p>{active.title[l]}</p></>}</dialog></>
@@ -165,20 +171,14 @@ function RecordList({id}){
  const calendar=['events','gram-sabha'].includes(id)
  const shown=records.filter(r=>matches(r,query)&&(!date||r.date===date)&&(!category||r.category===category))
  return <>
- {calendar&&<Calendar records={records} l={l} selected={date} onSelect={setDate}/>}
- {id!=='events'&&<div className="filters"><input type="search" placeholder={i18next.t('search',{lng:l?'en':'mr'})} aria-label={i18next.t('search',{lng:l?'en':'mr'})} value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label={l?'Category':'वर्ग'} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{i18next.t('all',{lng:l?'en':'mr'})}</option>{[...new Set(records.map(r=>r.category).filter(Boolean))].map(c=><option key={c}>{c}</option>)}</select></div>}
- {(!shown.length)&&<Empty v={error?['माहिती सध्या लोड होत नाही.','Published records are currently unavailable.']:records.length?['जुळणारे निकाल नाहीत.','No matching results.']:empty}/>}
+ {calendar&&records.some(r=>r.date)&&<Calendar records={records} l={l} selected={date} onSelect={setDate}/>}
+ {id!=='events'&&records.length>0&&<div className="filters"><input type="search" placeholder={i18next.t('search',{lng:l?'en':'mr'})} aria-label={i18next.t('search',{lng:l?'en':'mr'})} value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label={l?'Category':'वर्ग'} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{i18next.t('all',{lng:l?'en':'mr'})}</option>{[...new Set(records.map(r=>r.category).filter(Boolean))].map(c=><option key={c}>{c}</option>)}</select></div>}
+ {!shown.length&&<p className="info-note"><T v={error?['माहिती सध्या लोड होत नाही.','Published records are currently unavailable.']:records.length?['जुळणारे निकाल नाहीत.','No matching results.']:['सध्या मंजूर नोंदी प्रसिद्ध झालेल्या नाहीत.','No approved records have been published yet.']}/></p>}
  <div className="record-list">{shown.map(r=><article key={r.slug}><div><h3><RouteLink id={id+'/'+r.slug}>{r.title[l]}</RouteLink></h3><p>{r.body[l]}</p></div>{r.date&&<time dateTime={r.date}>{r.date}</time>}{r.media&&<a href={r.media} aria-label={l?'Open attachment':'दस्तऐवज उघडा'}><Download/></a>}</article>)}</div>
  </>
 }
-const contactText=['पडताळलेला दूरध्वनी क्रमांक, ईमेल आणि कार्यालयीन वेळा मंजुरीनंतर उपलब्ध होतील.','Verified phone, email and office hours will be published after approval.']
-function Contact(){const l=useL();const [qr,setQr]=useState(true);return <div className="editorial contact-layout"><div><h2>{name[l]}</h2><p>{pages.contact.body[l]}</p><p>{contactText[l]}</p><a className="button primary" href={map}><MapPin size={18}/><T v={['नकाशावर दिशा पहा','Get directions']}/></a></div><div className="map-panel"><MapPin size={32}/><strong>{location[l]}</strong><a href={map}>Google Maps <ExternalLink size={15}/></a>{qr&&import.meta.env.VITE_SHOW_PORTAL_QR==='true'&&<img width="95" height="95" src="/portal-qr.png" alt={l?'QR code for this portal':'या संकेतस्थळाचा QR कोड'} onError={()=>setQr(false)}/>}</div></div>}
-const extra={
- 'vision-mission':[['स्वच्छ आणि हरित गाव','Clean and green village'],['डिजिटल प्रशासन','Digital governance'],['शिक्षण आणि आरोग्य','Education and healthcare'],['शाश्वत शेती','Sustainable farming'],['महिला सक्षमीकरण','Women’s empowerment'],['सार्वजनिक पायाभूत सुविधा','Public infrastructure'],['लोकसहभाग','Community participation']],
- 'education':[['जि. प. प्राथमिक शाळा माळशिरस','ZPPS Malshiras'],['जि. प. प्राथमिक शाळा लिंबाचीवाडी','ZPPS Limbachiwadi'],['जि. प. प्राथमिक शाळा पाटीलवस्ती','ZPPS Patilvasti']],
- 'development-works':[['रस्ते आणि पायाभूत सुविधा','Roads and infrastructure'],['पिण्याचे पाणी','Drinking water'],['स्वच्छता','Sanitation'],['पथदिवे आणि ऊर्जा','Streetlights and renewable energy'],['शेती आणि पर्यावरण','Agriculture and conservation'],['शिक्षण व आरोग्य','Education and healthcare'],['महिला सक्षमीकरण','Women’s empowerment'],['डिजिटल प्रशासन','Digital governance']],
- 'agriculture':[['जलसंधारण आणि मृदा आरोग्य','Water conservation and soil health'],['शेतकरी कल्याण योजना','Farmer welfare schemes'],['ग्रामीण रोजगार आणि बचत गट','Rural employment and self-help groups']]
-}
+const contactText=['नकाशावरील दुवा गावाकडे नेतो. कार्यालयाचे अचूक ठिकाण आणि भेटीची वेळ स्थानिक पातळीवर तपासा.','The map points to the village. Confirm the exact office location and visiting hours locally before travelling.']
+function Contact({address}){const l=useL();const [qr,setQr]=useState(true);return <div className="editorial contact-layout"><div><h2>{name[l]}</h2><p>{address}</p><p>{contactText[l]}</p><a className="button primary" href={map}><MapPin size={18}/><T v={['नकाशावर दिशा पहा','Get directions']}/></a></div><div className="map-panel"><MapPin size={32}/><strong>{location[l]}</strong><a href={map}>Google Maps <ExternalLink size={15}/></a>{qr&&import.meta.env.VITE_SHOW_PORTAL_QR==='true'&&<img width="95" height="95" src="/portal-qr.png" alt={l?'QR code for this portal':'या संकेतस्थळाचा QR कोड'} onError={()=>setQr(false)}/>}</div></div>}
 function Inner({id,detail}){
  const l=useL(), page=pages[id],{items}=useContext(Content)
  const item=detail&&(items.find(r=>(r.kind===recordPages[id]||(id==='gram-sabha'&&r.kind==='resolutions'))&&r.slug===detail)||(id==='citizen-services'?services:id==='government-schemes'?schemes:[]).find(r=>r.slug===detail))
@@ -186,33 +186,40 @@ function Inner({id,detail}){
  const missing=!page||(detail&&!item)
  const heading=missing?(l?'Page not found':'पृष्ठ सापडले नाही'):item?.title[l]||cms?.title[l]||page.title[l]
  const body=missing?undefined:item?.body[l]||cms?.body[l]||page.body[l]
- if(missing) return <section className="section wrap"><h1>{heading}</h1><RouteLink className="button primary"/></section>
+ if(missing) return <section className="section wrap"><h1>{heading}</h1><p>{l?'Check the address, search the portal or return to the homepage.':'पत्ता तपासा, संकेतस्थळावर शोधा किंवा मुखपृष्ठावर परत जा.'}</p><RouteLink className="button primary"/></section>
  return <>
  <div className={'page-banner '+(['tourism','history'].includes(id)?'heritage-banner':'')}><div className="wrap"><div className="breadcrumbs"><RouteLink/><ChevronRight size={14}/>{detail?<RouteLink id={id}/>:<span>{heading}</span>}{detail&&<><ChevronRight size={14}/><span>{heading}</span></>}</div><h1>{heading}</h1>{body!==empty[l]&&!item&&<p>{body}</p>}</div></div>
  <section className="section wrap inner-body">
  {item?<article className="detail"><p>{body}</p>
  <dl className="detail-fields">{(recordFields[item.kind||(id==='government-schemes'?'schemes':'services')]||[]).map(([key,label])=>{const value=item.details?.[key];const display=Array.isArray(value)?value[l]:value;return display!==undefined&&display!==''?<div key={key}><dt>{label[l]}</dt><dd>{display}</dd></div>:null})}</dl>
- {id==='government-schemes'&&!item.details?.eligibility&&<p>{l?'Consult the official site for current eligibility, required documents and how to apply.':'अद्ययावत पात्रता, आवश्यक कागदपत्रे आणि अर्ज प्रक्रियेसाठी अधिकृत संकेतस्थळ पहा.'}</p>}
+ {id==='government-schemes'&&item.kind&&!item.details?.eligibility&&<p>{l?'Consult the official site for current eligibility, required documents and how to apply.':'अद्ययावत पात्रता, आवश्यक कागदपत्रे आणि अर्ज प्रक्रियेसाठी अधिकृत संकेतस्थळ पहा.'}</p>}
+ <DetailGuidance item={item} scheme={id==='government-schemes'} l={l}/>
  {item.source&&<p>{l?'Source':'संदर्भ'} — {item.source}</p>}{item.date&&<time dateTime={item.date}>{item.date}</time>}{item.media?.endsWith('.webp')&&<img className="detail-photo" src={item.media} alt={heading}/>} {item.media&&<p><a className="button subtle" href={item.media}><Download size={18}/><T v={['संलग्न दस्तऐवज','Open attachment']}/></a></p>}
+ {!item.url&&!item.kind&&id==='citizen-services'&&<RouteLink id="contact" className="button primary"/>}
  {item.url&&(item.url.startsWith('/')?<RouteLink id={item.url.slice(1)} className="button primary"/>:<a href={item.url} className="button primary"><ExternalLink size={17}/><T v={['अधिकृत संकेतस्थळ','Official website']}/></a>)} <button className="button subtle" onClick={()=>window.print()}><Printer size={17}/><T v={['छापा','Print']}/></button></article>:<>
  {id==='citizen-services'&&<Catalog kind="services"/>}
  {id==='government-schemes'&&<Catalog kind="schemes"/>}
  {id==='gallery'&&<Gallery/>}
  {id==='about-village'&&<AboutBlock onHome={false}/>}
  {(id==='history'||id==='tourism')&&<><div className="editorial"><figure><img src="/photos/temple-small.webp" alt={photos[0][l+1]}/></figure><div><h2><T v={['श्री भुलेश्वर मंदिर','Shri Bhuleshwar Temple']}/></h2><p>{pages.tourism.body[l]}</p><p><T v={['भेटीदरम्यान स्थानिक सूचनांचे पालन करा आणि शिल्पांचे जतन करा.','Follow local visitor instructions and help preserve the carvings.']}/></p><p><a href="https://ncf.nic.in/annual_reports/NCF_2018-19_ENGLISH.pdf#page=39"><T v={['राष्ट्रीय संस्कृती निधीचा अहवाल','National Culture Fund report']}/></a></p><a href={map} className="button primary"><MapPin size={17}/><T v={['दिशा पहा','Get directions']}/></a></div></div>{id==='tourism'&&<Gallery/>}</>}
- {id==='village-statistics'&&<><StatStrip/>{items.filter(r=>r.kind==='statistics').map(r=><p key={r.slug}>{r.title[l]} · {r.referenceYear} · {r.source}</p>)}<div className="stats-detail"><Suspense fallback={<p>{l?'Loading':'लोड होत आहे'}</p>}><StatsChart l={l}/></Suspense><dl>{[['पिन कोड','PIN code','412104'],['गाव कोड','Village code','556465'],['ग्रामपंचायत LGD कोड','Panchayat LGD code','186435']].map(([m,e,v])=><div key={e}><dt>{l?e:m}</dt><dd>{v}</dd></div>)}</dl></div><p>{provisional[l]}</p></>}
- {id==='representatives'&&!items.some(r=>r.kind==='representatives')&&<div className="cards">{[['सरपंच','Sarpanch'],['उपसरपंच','Deputy Sarpanch'],['ग्रामसेवक','Gram Sevak'],['सदस्य','Panchayat members']].map(([m,e])=><div className="card" key={e}><UserRound/><h3>{l?e:m}</h3><p>{empty[l]}</p></div>)}</div>}
- {extra[id]&&<div className="highlights content-highlights">{extra[id].map(it=><span key={it[1]}><ShieldCheck size={20}/>{it[l]}</span>)}</div>}
+ {id==='village-statistics'&&<><StatStrip/>{items.filter(r=>r.kind==='statistics').map(r=><p key={r.slug}>{r.title[l]} · {r.referenceYear} · {r.source}</p>)}<div className="info-columns info-block"><Suspense fallback={<p>{l?'Loading chart':'आलेख लोड होत आहे'}</p>}><StatsChart l={l}/></Suspense><LiteracyBars l={l}/></div><CensusTables l={l}/></>}
+ {id==='agriculture'&&<section className="agri-stats" aria-label={censusStatus[l]}>{['cultivators','labourers'].map(key=><div key={key}><Leaf size={23}/><Counter value={figures[key][2].toLocaleString('en-IN')}/><span>{figures[key][l]}</span></div>)}<p>{censusStatus[l]}</p></section>}
+ <HistoricalPanels id={id} l={l}/>
+ <EditorialSections id={id} l={l}/>
  {recordPages[id]&&!['citizen-services','government-schemes','gallery'].includes(id)&&<RecordList key={id} id={id}/>}
- {id==='contact'&&<Contact/>}
- {id==='gram-panchayat'&&<article className="detail"><h2>{l?'Sarpanch’s message':'सरपंच संदेश'}</h2><p>{items.find(r=>r.kind==='sarpanch-message')?.body[l]||empty[l]}</p><div className="link-grid"><RouteLink id="representatives"/><RouteLink id="gram-sabha"/><RouteLink id="transparency"/></div></article>}
- {id==='agriculture'&&<div className="link-grid"><RouteLink id="government-schemes"/><a href="https://pmkisan.gov.in/">PM Kisan <ExternalLink size={16}/></a></div>}
+ {id==='contact'&&<Contact address={body}/>}
+ {id==='gram-panchayat'&&items.filter(r=>r.kind==='sarpanch-message').map(r=><article className="detail info-block" key={r.slug}><h2>{r.title[l]}</h2><p>{r.body[l]}</p></article>)}
+ {id==='agriculture'&&<div className="link-grid info-block">{['pm-kisan','pmfby','mahadbt','mgnrega','umed'].map(slug=><RouteLink key={slug} id={'government-schemes/'+slug}>{schemes.find(s=>s.slug===slug).title[l]}</RouteLink>)}</div>}
+ {id==='development-works'&&<div className="link-grid info-block">{['jal-jeevan','swachh-bharat','mgnrega','umed'].map(slug=><RouteLink key={slug} id={'government-schemes/'+slug}>{schemes.find(s=>s.slug===slug).title[l]}</RouteLink>)}</div>}
+ {sourcePages[id]&&<SourceLinks ids={sourcePages[id]} l={l}/>}
  {id==='government-portals'&&<div className="link-grid">{portals.map(([m,e,url])=><a key={e} href={url}>{l?e:m}<ExternalLink size={17}/></a>)}{items.filter(r=>r.kind==='government-links'&&r.url?.startsWith('https://')).map(r=><a href={r.url} key={r.slug}>{r.title[l]} <ExternalLink size={17}/></a>)}</div>}
  {id==='sitemap'&&<div className="link-grid">{Object.keys(pages).filter(Boolean).map(k=><RouteLink key={k} id={k}/>)}</div>}
  {id==='search'&&<SearchResults/>}
- {id==='faq'&&[['दाखले कुठे मिळतील?','Where do I get certificates?','citizen-services'],['ग्रामसभेची माहिती कुठे मिळेल?','Where can I find Gram Sabha information?','gram-sabha'],['कार्यालयाशी संपर्क कसा साधावा?','How do I contact the office?','contact']].map(([m,e,k])=><details className="faq" key={k}><summary>{l?e:m}</summary><p>{pages[k].body[l]}</p><RouteLink id={k}/></details>)}
+ {id==='faq'&&[['दाखले कुठे मिळतील?','Where do I get certificates?','citizen-services'],['ग्रामसभेची माहिती कुठे मिळेल?','Where can I find Gram Sabha information?','gram-sabha'],['कार्यालयाशी संपर्क कसा साधावा?','How do I contact the office?','contact'],['गावाची लोकसंख्या कोणत्या वर्षाची आहे?','What year is the village population from?','village-statistics'],['सार्वजनिक नोंदींच्या प्रती कशा मागाव्यात?','How can I request copies of public records?','rti']].map(([m,e,k])=><details className="faq" key={k}><summary>{l?e:m}</summary><p>{pages[k].body[l]}</p><RouteLink id={k}/></details>)}
  </>}
- <div className="related"><RouteLink id={detail?id:'citizen-services'}/><RouteLink id="contact"/><RouteLink id="government-portals"/></div>
+ <div className="related">{(detail?[id,'contact']:({
+  'about-village':['village-statistics','history','tourism'],history:['tourism','gallery'],tourism:['gallery','contact'],education:['government-schemes','village-facilities'],healthcare:['government-schemes/ayushman','village-facilities'],agriculture:['village-statistics','government-schemes'],'gram-panchayat':['representatives','gram-sabha','transparency'],'gram-sabha':['notices','transparency'],transparency:['rti','downloads'],rti:['transparency','contact'],downloads:['citizen-services','government-portals'],contact:['gram-panchayat','citizen-services']
+ }[id]||['citizen-services','contact','government-portals'])).filter(key=>key!==id||detail).map(key=><RouteLink key={key} id={key}>{pages[key]?.title[l]||schemes.find(r=>key.endsWith('/'+r.slug))?.title[l]}</RouteLink>)}</div>
  </section>
  </>
 }
@@ -221,8 +228,8 @@ function SearchResults(){
  const query=new URLSearchParams(search).get('q')||''
  const results=[...Object.values(pages).filter(p=>p.id&&p.id!=='search'),...services.map(r=>({...r,id:'citizen-services/'+r.slug})),...schemes.map(r=>({...r,id:'government-schemes/'+r.slug}))]
  for(const r of items){const page=Object.keys(recordPages).find(k=>recordPages[k]===r.kind);if(page){const id=page+'/'+r.slug;const n=results.findIndex(row=>row.id===id);if(n!==-1)results.splice(n,1);results.push({...r,id})}}
- const shown=query?results.filter(r=>matches(r,query)):[]
- return <><h2>{query||i18next.t('search',{lng:l?'en':'mr'})}</h2>{shown.length?<div className="record-list">{shown.map(r=><article key={r.id}><div><h3><RouteLink id={r.id}>{r.title[l]}</RouteLink></h3><p>{r.body[l]}</p></div></article>)}</div>:<Empty v={['जुळणारे निकाल नाहीत.','No matching results.']}/>}</>
+ const shown=query.trim()?results.filter(r=>matches(r,query)):[]
+ return <><h2>{query.trim()||(l?'Find a page or service':'पृष्ठ किंवा सेवा शोधा')}</h2>{shown.length?<div className="record-list">{shown.map(r=><article key={r.id}><div><h3><RouteLink id={r.id}>{r.title[l]}</RouteLink></h3><p>{r.body[l]}</p></div></article>)}</div>:<Empty v={query.trim()?['जुळणारे निकाल नाहीत.','No matching results.']:['शोधण्यासाठी शीर्षपट्टीतील शोधपेटीत शब्द लिहा.','Enter a word in the search box in the header.']}/>}</>
 }
 function Footer(){
  const l=useL(),{items}=useContext(Content)

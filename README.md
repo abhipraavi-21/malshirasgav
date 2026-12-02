@@ -63,3 +63,9 @@ Temple photography by **Amit Chippa**, [CC BY-SA 3.0](https://creativecommons.or
 - [Temple exterior](https://commons.wikimedia.org/wiki/File:Bhuleshwar_Temple_Malsiras_Pune_Exterior.jpg)
 - [Temple interior](https://commons.wikimedia.org/wiki/File:Bhuleshwar_Temple_Malsiras_Pune_Interior_01.jpg)
 - [Temple hill from the village](https://commons.wikimedia.org/wiki/File:Bhuleshwar_Temple_Malsiras_Pune_longShot.jpg)
+
+### December 2026 editorial update
+
+The bilingual public content is maintained in `src/content.js`, `src/editorial.js`, `src/guidance.js` and `src/village-data.js`. Census tables and charts use the 2011 reference year. The Pune handbook’s village row 556465 substantiates the population and workforce counts. The school and health amenity figures are historical directory entries. The school names, administrative details and route estimates are provisional. The areas listed are total geographical area. Average household size and density are derived from the historical population, households and total area.
+
+The Aaple Sarkar and Rural Development listings describe notified services. Some government listings differ on timelines or online availability, so the information pages direct residents to confirm the applicable notification and submission route. Confirm local service procedures, fees, facilities and office contacts before an official launch. Published service and scheme records take precedence over the bundled guides.
