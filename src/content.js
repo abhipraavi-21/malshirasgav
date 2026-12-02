@@ -1,3 +1,4 @@
+import {campaignPages,campaignPath} from './campaign-data.js'
 export const name=['ग्रामपंचायत माळशिरस','Gram Panchayat Malshiras']
 export const location=['माळशिरस · पुरंदर · पुणे','Malshiras · Purandar · Pune']
 export const map='https://maps.app.goo.gl/wpSsJtLR3XAcHyvK9'
@@ -35,16 +36,18 @@ export const pages=Object.fromEntries([
  ['privacy','गोपनीयता धोरण','Privacy Policy','सार्वजनिक पोर्टलवर वैयक्तिक माहिती स्वीकारणारे फॉर्म बंद आहेत. भाषा आणि वाचनाच्या पसंती ब्राउझरमध्ये साठवल्या जातात.','Public forms that collect personal information are disabled. Language and reading preferences are stored in your browser.'],
  ['policies','संकेतस्थळ धोरणे','Website Policies','हे पोर्टल सादरीकरणासाठी आहे. प्राथमिक नोंदी वापरण्यापूर्वी संबंधित कार्यालयाकडून पडताळा.','This portal is a prototype. Check provisional records with the relevant office before relying on them.'],
  ['accessibility','सुलभता','Accessibility Statement','मजकूराचा आकार, उच्च विरोधाभास आणि कीबोर्ड नेव्हिगेशन उपलब्ध आहे. औपचारिक सुलभता तपासणी प्रलंबित आहे.','Text resizing, high contrast and keyboard navigation are available. A formal accessibility audit is pending.'],
- ['faq','मदत आणि प्रश्न','Help & FAQs','अर्ज, ऐतिहासिक आकडे आणि कार्यालयीन मार्गदर्शनाबद्दल नेहमी विचारले जाणारे प्रश्न.','Common questions about applications, historical data and visiting the office.'],['sitemap','संकेतस्थळ नकाशा','Sitemap','गाव, प्रशासन, सार्वजनिक सेवा आणि मदत पृष्ठांचे थेट दुवे.','Browse direct links to village information, administration, public services and help.'],['search','शोध निकाल','Search Results','गाव, सेवा, योजना आणि प्रसिद्ध नोंदी मराठी किंवा इंग्रजीत शोधा.','Search village information, services, schemes and published records in Marathi or English.'],['government-portals','शासकीय संकेतस्थळे','Government Portals','अर्ज, पंचायत नोंदी, जमीन अभिलेख व योजनांसाठी अधिकृत दुवे.','Official links for applications, Panchayat records, land records and schemes.']
+ ['faq','मदत आणि प्रश्न','Help & FAQs','अर्ज, ऐतिहासिक आकडे आणि कार्यालयीन मार्गदर्शनाबद्दल नेहमी विचारले जाणारे प्रश्न.','Common questions about applications, historical data and visiting the office.'],['sitemap','संकेतस्थळ नकाशा','Sitemap','गाव, प्रशासन, सार्वजनिक सेवा आणि मदत पृष्ठांचे थेट दुवे.','Browse direct links to village information, administration, public services and help.'],['search','शोध निकाल','Search Results','गाव, सेवा, योजना आणि प्रसिद्ध नोंदी मराठी किंवा इंग्रजीत शोधा.','Search village information, services, schemes and published records in Marathi or English.'],['government-portals','शासकीय संकेतस्थळे','Government Portals','अर्ज, पंचायत नोंदी, जमीन अभिलेख व योजनांसाठी अधिकृत दुवे.','Official links for applications, Panchayat records, land records and schemes.'],
+ ...campaignPages
 ].map(([id,m,e,...body])=>[id,{id,title:[m,e],body:body.length?body:empty}]))
 export const groups=[
- ['गावाविषयी','About Village',['about-village','history','vision-mission','village-statistics']],
- ['प्रशासन','Administration',['gram-panchayat','representatives','gram-sabha','transparency','rti']],
- ['नागरिक सेवा','Citizen Services',['citizen-services','government-schemes','downloads','grievances']],
- ['विकास','Development',['development-works','education','healthcare','agriculture','village-facilities']],
- ['पर्यटन व वारसा','Heritage',['tourism']],
- ['सूचना व कार्यक्रम','Notices & Events',['notices','events']],
- ['दालन','Gallery',['gallery']]
+ ['गावाविषयी','About Village',['about-village','history','vision-mission','village-statistics','tourism']],
+ ['प्रशासन','Administration',['gram-panchayat','representatives','gram-sabha','awards-visits']],
+ ['अभियान २०२६–२७','Campaign 2026–27',[campaignPath,'campaign-evidence','campaign-summary']],
+ ['नागरिक सेवा','Citizen Services',['citizen-services','downloads','grievances']],
+ ['विकासकामे','Development Works',['development-works','village-initiatives','public-participation','infrastructure-register','education','healthcare','agriculture','village-facilities','social-development']],
+ ['शासकीय योजना','Government Schemes',['government-schemes']],
+ ['पारदर्शकता','Transparency',['transparency','rti']],
+ ['माध्यम केंद्र','Media Centre',['media-centre','notices','events','gallery']]
 ]
 const serviceSite='https://aaplesarkar.mahaonline.gov.in/'
 const serviceListing=serviceSite+'en/CommonForm/CitizenServices_RTS'

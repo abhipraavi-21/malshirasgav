@@ -2,6 +2,10 @@ import React,{useEffect,useState} from 'react'
 import {recordFields} from './record-fields'
 
 const modules={
+ 'campaign-settings':['अभियान माहिती','Campaign settings'],'campaign-criteria':['अभियान निकष व प्रगती','Campaign criteria and progress'],
+ 'campaign-evidence':['सार्वजनिक अभियान पुरावे','Public campaign evidence'],'internal-evidence':['अंतर्गत पुरावे','Internal evidence'],
+ initiatives:['नाविन्यपूर्ण उपक्रम','Village initiatives'],participation:['लोकसहभाग व श्रमदान','Participation and Shramdaan'],
+ infrastructure:['ग्राम सुविधा नोंदवही','Infrastructure register'],awards:['पुरस्कार','Awards'],'official-visits':['अधिकृत भेटी','Official visits'],press:['माध्यम वृत्तांकन','Press coverage'],
  banners:['मुखपृष्ठ बॅनर','Homepage banners'],pages:['गावाची माहिती','Village information'],statistics:['गावाची आकडेवारी','Village statistics'],
  representatives:['लोकप्रतिनिधी','Representatives'],'sarpanch-message':['सरपंच संदेश','Sarpanch message'],services:['नागरिक सेवा','Citizen services'],
  schemes:['शासकीय योजना','Government schemes'],projects:['विकासकामे','Development works'],meetings:['ग्रामसभा','Gram Sabha'],resolutions:['ठराव','Resolutions'],
@@ -65,7 +69,7 @@ export default function Admin({l}){
   if(!window.confirm(t('ही नोंद कायमची हटवायची आहे का?','Permanently delete this record?')))return
   run(async()=>{await call('/records/'+edit.id,{method:'DELETE'},session);clean();setRevision(n=>n+1)})
  }
- function upload(e){const file=e.target.files[0];if(!file)return;run(async()=>{const body=new FormData();body.append('file',file);const result=await call('/media',{method:'POST',body},session);update('mediaId',result.id)})}
+ function upload(e,key='mediaId'){const file=e.target.files[0];if(!file)return;run(async()=>{const body=new FormData();body.append('file',file);const result=await call('/media',{method:'POST',body},session);update(key,result.id)})}
  function invite(e){e.preventDefault();const form=e.currentTarget;const v=Object.fromEntries(new FormData(form));run(async()=>{await call('/users',{method:'POST',body:JSON.stringify(v)},session);form.reset();setRevision(n=>n+1)})}
  function field(label,key,type='text',required=false){return <label>{label}<input type={type} value={edit[key]??''} required={required} readOnly={!!edit.id&&key==='slug'} pattern={key==='slug'?'[a-z0-9]+(-[a-z0-9]+)*':undefined} onChange={e=>update(key,type==='number'?(e.target.value?Number(e.target.value):null):e.target.value||(['date','url'].includes(key)?null:''))}/></label>}
  const manager=session?.role==='administrator'
@@ -102,11 +106,14 @@ export default function Admin({l}){
  {field(t('दुवा','Link'),'url')}
  {(recordFields[module]||[]).map(([key,label,type,bilingual])=>bilingual?
   <fieldset key={key}><legend>{label[l]}</legend>{[0,1].map(i=><label key={i}>{i?'English':'मराठी'}<input value={edit.details?.[key]?.[i]||''} onChange={e=>{const pair=[...(edit.details?.[key]||['',''])];pair[i]=e.target.value;updateDetail(key,pair)}}/></label>)}</fieldset>:
-  <label key={key}>{label[l]}<input type={type} min={type==='number'?0:undefined} max={key==='progress'?100:undefined} step={type==='number'?'any':undefined} value={edit.details?.[key]??''} onChange={e=>updateDetail(key,e.target.value?(type==='number'?Number(e.target.value):e.target.value):undefined)}/></label>)}
+  <label key={key}>{label[l]}<input type={type==='coordinate'?'number':type} min={type==='number'?0:undefined} max={key==='progress'?100:undefined} step={['number','coordinate'].includes(type)?'any':undefined} value={edit.details?.[key]??''} onChange={e=>updateDetail(key,e.target.value?(['number','coordinate'].includes(type)?Number(e.target.value):e.target.value):undefined)}/></label>)}
  <label>{t('पडताळणी','Verification')}<select value={edit.verification} onChange={e=>update('verification',e.target.value)}>{Object.entries(verification).map(([key,names])=><option value={key} key={key}>{names[l]}</option>)}</select></label>
- <label>{t('स्थिती','Status')}<select value={edit.status} onChange={e=>update('status',e.target.value)}>{(allowed[startingStatus]||['draft']).map(s=><option value={s} key={s}>{l?s:statusText[s]}</option>)}</select></label>
+ <label>{t('स्थिती','Status')}<select value={edit.status} onChange={e=>update('status',e.target.value)}>{(allowed[startingStatus]||['draft']).filter(s=>module!=='internal-evidence'||s!=='published').map(s=><option value={s} key={s}>{l?s:statusText[s]}</option>)}</select></label>
  {[0,1].map(i=><React.Fragment key={i}><label>{i?'Title (English)':'शीर्षक (मराठी)'}<input value={edit.title[i]} lang={i?'en':'mr'} maxLength={200} required onChange={e=>updateTranslation('title',i,e.target.value)}/></label><label>{i?'Body (English)':'मजकूर (मराठी)'}<textarea value={edit.body[i]} lang={i?'en':'mr'} maxLength={12000} required onChange={e=>updateTranslation('body',i,e.target.value)}/></label></React.Fragment>)}
- {session.role!=='reviewer'&&<label>{t('फोटो किंवा PDF','Image or PDF')}<input type="file" accept=".png,.jpeg,.jpg,.webp,.pdf" onChange={upload} disabled={busy}/></label>}
+ {session.role!=='reviewer'&&<label>{t('फोटो किंवा PDF','Image or PDF')}<input type="file" accept=".png,.jpeg,.jpg,.webp,.pdf" onChange={e=>upload(e)} disabled={busy}/></label>}
+ {module==='projects'&&session.role!=='reviewer'&&[['beforeMediaId','पूर्वीचे छायाचित्र','Before photo'],['afterMediaId','नंतरचे छायाचित्र','After photo']].map(([key,m,e])=><div key={key}><label>{t(m,e)}<input type="file" accept=".png,.jpeg,.jpg,.webp" onChange={event=>upload(event,key)} disabled={busy}/></label>{edit[key]&&<button type="button" onClick={()=>update(key,null)}>{t('छायाचित्र काढा','Remove photo')}</button>}</div>)}
+ {module==='internal-evidence'&&<p>{t('ही नोंद प्रशासकीय प्रवेशापुरती आहे.','This record is restricted to administrative access.')}</p>}
+ {edit.mediaId&&<a className="button subtle" href={'/api/admin/attachment/'+edit.mediaId}>{t('संलग्नक डाउनलोड करा','Download attachment')}</a>}
  {edit.mediaId&&<button type="button" className="button subtle" onClick={()=>update('mediaId',null)}>{t('संलग्नक काढा','Remove attachment')}</button>}
  <div className="admin-actions"><button className="button primary" disabled={busy}>{t('जतन करा','Save')}</button>{manager&&edit.id&&['draft','archived'].includes(startingStatus)&&<button className="button subtle" type="button" disabled={busy} onClick={remove}>{t('कायमचे हटवा','Delete permanently')}</button>}</div>
  </form>}</>:

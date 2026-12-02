@@ -42,3 +42,18 @@ export const villageFacts=[
 export const schoolAmenities=[['पूर्वप्राथमिक शाळा','Pre-primary schools',3],['प्राथमिक शाळा','Primary schools',4],['माध्यमिकपूर्व शाळा','Middle schools',1],['माध्यमिक शाळा','Secondary schools',1]]
 export const healthAmenities=[['प्राथमिक आरोग्य केंद्र','Primary Health Centre',1],['आरोग्य उपकेंद्र','Health Sub-Centre',1],['दवाखाना','Dispensary',1],['ॲलोपॅथी रुग्णालय','Allopathic hospital',1],['कुटुंबकल्याण केंद्र','Family welfare centre',1],['अंगणवाडी','Anganwadi',['उपलब्ध असल्याची नोंद','Reported available']],['आशा कार्यकर्ती','ASHA worker',['उपलब्ध असल्याची नोंद','Reported available']]]
 export const schoolDirectory=[['श्री भुलेश्वर विद्यालय','Shri Bhuleshwar Vidyalaya'],['सनब्राइट इंग्लिश मीडियम स्कूल','Sunbright English Medium School'],['जि. प. प्राथमिक शाळा, माळशिरस','ZP Primary School, Malshiras'],['जि. प. प्राथमिक शाळा, लिंबाचीवाडी','ZP Primary School, Limbachiwadi'],['जि. प. प्राथमिक शाळा, पाटीलवस्ती','ZP Primary School, Patilvasti']]
+
+export const about=[
+ ['माळशिरस हे महाराष्ट्रातील पुणे जिल्ह्याच्या पुरंदर तालुक्यात वसलेले एक ऐतिहासिक, सांस्कृतिक आणि कृषिप्रधान गाव आहे. निसर्गरम्य डोंगररांगा, शेतीप्रधान जीवनशैली आणि ऐतिहासिक श्री भुलेश्वर मंदिरामुळे गावाला विशेष ओळख प्राप्त झाली आहे.','Malshiras is a historic agricultural village in Purandar Taluka, Pune District, Maharashtra. Its hills, farming traditions and historic Shri Bhuleshwar Temple give the village its distinctive character.'],
+ ['गावाचे एकूण भौगोलिक क्षेत्रफळ ३४.९१ चौरस किलोमीटर असून, २०११ च्या जनगणनेनुसार गावाची लोकसंख्या ३,५७१ होती. शेती हा गावातील नागरिकांच्या उपजीविकेचा महत्त्वाचा आधार आहे.','The village covers 34.91 square kilometres and had a population of 3,571 at the 2011 Census. Agriculture is an important source of livelihood.'],
+ ['गावाचा सांस्कृतिक वारसा जपत शिक्षण, आरोग्य, स्वच्छता, पायाभूत सुविधा आणि डिजिटल प्रशासनाच्या माध्यमातून शाश्वत विकास साधणे ही गावाच्या विकासाची प्रस्तावित दिशा आहे.','The proposed development direction is to preserve the village’s cultural heritage while investing in education, health, sanitation, infrastructure and digital governance.']
+]
+export const sourcePages={
+ 'about-village':['pune','census','lgd','village','panchayat'],
+ 'village-statistics':['census','directory','village'],history:['ncf','asi'],tourism:['ncf','asi'],
+ education:['amenities','report','scholarship','diksha'],healthcare:['amenities','report'],
+ agriculture:['census','directory','soil','enam'],'village-facilities':['amenities','report','pune'],
+ 'gram-panchayat':['pune','lgd','egram'],representatives:['pune','lgd'],'gram-sabha':['egram','pune'],
+ transparency:['egram','rti'],rti:['rti'],grievances:['rts','aaple'],downloads:['aaple','egram','rti'],
+ 'citizen-services':['aaple','rts'],'government-portals':['pune','lgd','census'],contact:['pune']
+}

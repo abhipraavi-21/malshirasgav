@@ -30,7 +30,8 @@ const wire=(r,admin=false)=>({
  kind:r.kind,slug:r.slug,category:r.category,title:[r.title_mr,r.title_en],body:[r.body_mr,r.body_en],
  date:r.public_date,url:r.url,media:r.media_id?'/media/'+r.media_id+'.'+r.extension:null,
  verification:r.verification,source:r.source,referenceYear:r.reference_year,updatedAt:r.updated_at,details:r.details||{},
- ...(admin?{id:r.id,status:r.status,mediaId:r.media_id}:{})
+ beforePhoto:r.before_media_id?'/media/'+r.before_media_id+'.webp':null,afterPhoto:r.after_media_id?'/media/'+r.after_media_id+'.webp':null,
+ ...(admin?{id:r.id,status:r.status,mediaId:r.media_id,beforeMediaId:r.before_media_id,afterMediaId:r.after_media_id}:{})
 })
 app.disable('x-powered-by')
 if(production)app.set('trust proxy',1)
@@ -50,7 +51,7 @@ app.get('/api/public/content',async(req,res)=>{
  const pagination=z.object({kind:z.enum(kinds).optional(),q:z.string().max(120).optional(),page:z.coerce.number().int().min(1).max(10000).default(1),limit:z.coerce.number().int().min(1).max(100).default(100)}).parse(req.query)
  if(!pool)return res.json({items:[],nextPage:null,mode:'demo'})
  const {kind,q,page,limit}=pagination
- const terms=["r.status='published'","(r.kind<>'settings' OR r.slug='branding')"]
+ const terms=["r.status='published'","r.kind<>'internal-evidence'","(r.kind<>'settings' OR r.slug='branding')"]
  const args=[]
  if(kind){terms.push('r.kind=?');args.push(kind)}
  if(q){
@@ -95,6 +96,12 @@ admin.use(async(req,_res,next)=>{
  next()
 })
 admin.get('/session',(req,res)=>res.json({username:req.user.username,role:req.user.role,csrf:req.user.csrf}))
+admin.get('/attachment/:id',async(req,res)=>{
+ const id=z.uuid().parse(req.params.id)
+ const [rows]=await pool.execute('SELECT extension FROM media WHERE id=?',[id])
+ if(!rows.length)throw issue(404,'Attachment not found.')
+ res.download(path.join(mediaDir,id+'.'+rows[0].extension))
+})
 admin.post('/logout',async(req,res)=>{
  await pool.execute('DELETE FROM sessions WHERE token_hash=?',[req.token])
  res.clearCookie(cookieName,cookieOptions).sendStatus(204)
@@ -121,11 +128,22 @@ async function save(req,res){
   if(previous?.status==='published'&&input.status==='published')throw issue(409,'Archive the record before editing.')
   if(previous&&['approved','published'].includes(previous.status)&&['approved','published','archived'].includes(input.status)){
    const current=wire(previous,true)
-   const comparable=r=>JSON.stringify([r.title,r.body,r.category,r.verification,r.source,r.referenceYear,r.date,r.url,r.mediaId,Object.entries(r.details).sort(([a],[b])=>a.localeCompare(b))])
+   const comparable=r=>JSON.stringify([r.title,r.body,r.category,r.verification,r.source,r.referenceYear,r.date,r.url,r.mediaId,r.beforeMediaId,r.afterMediaId,Object.entries(r.details).sort(([a],[b])=>a.localeCompare(b))])
    if(comparable(current)!==comparable(input))throw issue(409,'Return approved content to review before editing.')
   }
-  const values=[input.category,input.status,input.verification,input.source,input.referenceYear,input.date,input.url,input.mediaId,JSON.stringify(input.details)]
-  const [change]=id?await db.execute('UPDATE records SET category=?,status=?,verification=?,source=?,reference_year=?,public_date=?,url=?,media_id=?,details=? WHERE id=?',[...values,id]):await db.execute('INSERT INTO records(kind,slug,category,status,verification,source,reference_year,public_date,url,media_id,details) VALUES (?,?,?,?,?,?,?,?,?,?,?)',[input.kind,input.slug,...values])
+  const photoIds=[input.beforeMediaId,input.afterMediaId].filter(Boolean)
+  const attachmentIds=[...new Set([input.mediaId,...photoIds].filter(Boolean))].sort()
+  for(const mediaId of attachmentIds){
+   const [attachments]=await db.execute('SELECT extension FROM media WHERE id=? FOR UPDATE',[mediaId])
+   if(!attachments.length||photoIds.includes(mediaId)&&attachments[0].extension!=='webp')throw issue(400,'Check attachment availability and image format.')
+  }
+  for(const mediaId of attachmentIds){
+   const opposingKind=input.kind==='internal-evidence'?"kind<>'internal-evidence'":"kind='internal-evidence'"
+   const [conflicts]=await db.execute('SELECT id FROM records WHERE '+opposingKind+' AND ? IN (media_id,before_media_id,after_media_id) LIMIT 1',[mediaId])
+   if(conflicts.length)throw issue(409,'Internal evidence and public records require separate uploads.')
+  }
+  const values=[input.category,input.status,input.verification,input.source,input.referenceYear,input.date,input.url,input.mediaId,input.beforeMediaId,input.afterMediaId,JSON.stringify(input.details)]
+  const [change]=id?await db.execute('UPDATE records SET category=?,status=?,verification=?,source=?,reference_year=?,public_date=?,url=?,media_id=?,before_media_id=?,after_media_id=?,details=? WHERE id=?',[...values,id]):await db.execute('INSERT INTO records(kind,slug,category,status,verification,source,reference_year,public_date,url,media_id,before_media_id,after_media_id,details) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',[input.kind,input.slug,...values])
   const recordId=id||change.insertId
   for(const [i,locale] of ['mr','en'].entries()){
    await db.execute('INSERT INTO translations(record_id,locale,title,body) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE title=?,body=?',[recordId,locale,input.title[i],input.body[i],input.title[i],input.body[i]])
@@ -193,9 +211,9 @@ admin.post('/media',rateLimit({windowMs:60e3,limit:10}),upload.single('file'),as
 app.get('/media/:name',async(req,res)=>{
  const match=/^([a-f0-9-]{36})\.(pdf|webp)$/.exec(req.params.name)
  if(!match||!pool)throw issue(404,'Attachment not found.')
- const [rows]=await pool.execute("SELECT 1 FROM records r JOIN media m ON r.media_id=m.id WHERE m.id=? AND m.extension=? AND r.status='published' AND (r.kind<>'settings' OR r.slug='branding') LIMIT 1",[match[1],match[2]])
+ const [rows]=await pool.execute("SELECT 1 FROM records r JOIN media m ON m.id IN (r.media_id,r.before_media_id,r.after_media_id) WHERE m.id=? AND m.extension=? AND r.status='published' AND r.kind<>'internal-evidence' AND (r.kind<>'settings' OR r.slug='branding') LIMIT 1",[match[1],match[2]])
  if(!rows.length)throw issue(404,'Attachment not found.')
- if(match[2]==='pdf')return res.download(path.join(mediaDir,req.params.name))
+ if(match[2]==='pdf'&&req.query.view!=='1')return res.download(path.join(mediaDir,req.params.name))
  res.sendFile(path.join(mediaDir,req.params.name))
 })
 app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}))

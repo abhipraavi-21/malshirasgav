@@ -5,15 +5,6 @@ import {editorial,facilities,roles,heritage} from './editorial'
 import {serviceGuide,schemeGuide,notifiedServices} from './guidance'
 
 const facilityIcons=[Droplets,Droplets,MapPin,Zap,BookOpen,HeartPulse,Mail,Bus,Wifi,BookOpen,Building,ShoppingBasket,ShoppingBasket,HandCoins,Users]
-export const sourcePages={
- 'about-village':['pune','census','lgd','village','panchayat'],
- 'village-statistics':['census','directory','village'],history:['ncf','asi'],tourism:['ncf','asi'],
- education:['amenities','report','scholarship','diksha'],healthcare:['amenities','report'],
- agriculture:['census','directory','soil','enam'],'village-facilities':['amenities','report','pune'],
- 'gram-panchayat':['pune','lgd','egram'],representatives:['pune','lgd'],'gram-sabha':['egram','pune'],
- transparency:['egram','rti'],rti:['rti'],grievances:['rts','aaple'],downloads:['aaple','egram','rti'],
- 'citizen-services':['aaple','rts'],'government-portals':['pune','lgd','census'],contact:['pune']
-}
 export function SourceLinks({ids,l}){
  return <aside className="info-sources" aria-label={l?'References':'संदर्भ'}><h2>{l?'References':'संदर्भ'}</h2><ul>{ids.map(id=><li key={id}><a href={sources[id][2]}>{sources[id][l]} <ExternalLink size={14}/></a></li>)}</ul>
  <small>{l?'Editorial update':'मजकूर अद्यतन'} · <time dateTime={editorialUpdate}>{new Intl.DateTimeFormat(l?'en-IN':'mr-IN',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(editorialUpdate))}</time></small></aside>

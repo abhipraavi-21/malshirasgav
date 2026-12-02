@@ -1,12 +1,13 @@
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import {pages,name,services,schemes} from '../src/content.js'
 import QRCode from 'qrcode'
+import {campaignPath,criteria} from '../src/campaign-data.js'
 
 const source=await readFile('dist/index.html','utf8')
 const origin=(process.env.PUBLIC_ORIGIN||'').replace(/\/$/,'')
 if(origin&&new URL(origin).origin!==origin)throw Error('PUBLIC_ORIGIN must be an origin without a path')
 const escape=value=>value.replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
-const all=[...Object.values(pages),...services.map(x=>({...x,id:'citizen-services/'+x.slug})),...schemes.map(x=>({...x,id:'government-schemes/'+x.slug}))]
+const all=[...Object.values(pages),...criteria.map(r=>({id:campaignPath+'/'+r.slug,title:r.title,body:[r.id+' · सुधारित परिशिष्ट अ',r.id+' · Revised Annexure A']})),...services.map(x=>({...x,id:'citizen-services/'+x.slug})),...schemes.map(x=>({...x,id:'government-schemes/'+x.slug}))]
 const url=(id,l)=>l?'/en'+(id?'/'+id:''):'/'+id
 const urls=[]
 for(const {id,title,body} of all){
@@ -26,4 +27,7 @@ for(const {id,title,body} of all){
 }
 if(origin)await writeFile('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.join('')+'</urlset>')
 
-if(origin)await QRCode.toFile('dist/portal-qr.png',origin,{width:246,margin:2})
+if(origin){
+ await QRCode.toFile('dist/portal-qr.png',origin,{width:246,margin:2})
+ await QRCode.toFile('dist/campaign-qr.png',origin+'/'+campaignPath,{width:246,margin:2})
+}
