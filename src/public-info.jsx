@@ -50,7 +50,7 @@ export function DetailGuidance({item,scheme,l}){
  return <section className="info-guidance"><dl className="detail-fields">{(scheme?schemeLabels:serviceLabels).map((label,i)=><div key={label[1]}><dt>{label[l]}</dt><dd>{guide[i][l]}</dd></div>)}
  {!scheme&&<div><dt>{l?'Processing time':'प्रक्रियेचा कालावधी'}</dt><dd>{notified?timing[l]:(l?'Confirm the applicable service timeline with the responsible office.':'लागू सेवा कालावधी संबंधित कार्यालयात तपासा.')}</dd></div>}</dl>
  {!scheme&&<details className="faq"><summary>{guide[4][l]}</summary><p>{guide[4][2+l]}</p></details>}
- {!scheme&&<SourceLinks ids={['aaple','rts']} l={l}/>}
+ {!scheme&&<SourceLinks ids={item.slug==='digital-8a'?['land']:['aaple','rts']} l={l}/>}
  {scheme&&<p className="info-note">{l?'Confirm the latest notice and application window on the official scheme website.':'अधिकृत योजनेच्या संकेतस्थळावर नवीन अधिसूचना आणि अर्जाचा कालावधी तपासा.'}</p>}
  </section>
 }

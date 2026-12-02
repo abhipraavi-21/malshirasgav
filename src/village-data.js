@@ -1,4 +1,6 @@
 export const sources={
+ land:['महाभूमी · डिजिटल स्वाक्षरीत उतारे','MahaBhumi · Digitally signed records','https://mahabhumi.gov.in/Mahabhumilink/'],
+
  census:['पुणे जिल्हा जनगणना पुस्तिका · लोकसंख्या','Pune District Census Handbook · Population','https://censusindia.gov.in/nada/index.php/catalog/821/study-description'],
  amenities:['पुणे जिल्हा जनगणना पुस्तिका · ग्राम सुविधा','Pune District Census Handbook · Village amenities','https://censusindia.gov.in/nada/index.php/catalog/820'],
  directory:['माळशिरस · जनगणना २०११ संक्षेप','Malshiras · Census 2011 summary','https://www.census2011.co.in/data/village/556465-malshiras-maharashtra.html'],

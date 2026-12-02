@@ -2,6 +2,7 @@ import React,{useState} from 'react'
 import {Link,useLocation} from 'react-router-dom'
 import {ArrowRight,Download,ExternalLink,FileText,Printer} from 'lucide-react'
 import {campaignPath,campaignTitle,campaignEnd,campaignSource,components,criteria,programmeKinds,questionnaire,resolution} from './campaign-data'
+import DocumentTable from './document-table'
 import {pages} from './content'
 import {about,figures} from './village-data'
 import {recordFields} from './record-fields'
@@ -25,12 +26,15 @@ function SourceButtons({l}){
 function RecordAttachments({record,l}){
  return <div className="actions">
  {record.media?.endsWith('.pdf')&&<a href={record.media+'?view=1'} className="button subtle"><FileText size={17}/>{l?'Preview PDF':'PDF पूर्वावलोकन'}</a>}
- {record.media&&<a href={record.media} download className="button subtle"><Download size={17}/>{l?'Download attachment':'संलग्नक डाउनलोड करा'}</a>}
+ {record.media&&<a href={record.media} download className="button document"><Download size={17}/>{l?'Download attachment':'संलग्नक डाउनलोड करा'}</a>}
  {record.url&&<a href={record.url.startsWith('/')?path(record.url.slice(1),l):record.url} className="button subtle"><ExternalLink size={17}/>{l?'Open source':'मूळ संदर्भ पहा'}</a>}
  </div>
 }
 function CampaignRecords({records,l,detailLinks=null}){
- return <div className="record-list">{records.map(r=><article key={r.kind+'/'+r.slug}><div>
+ const editorial=['village-initiatives','public-participation','media-centre'].includes(detailLinks)
+ return <div className={'record-list'+(editorial?' records-editorial':'')}>{records.map(r=><article key={r.kind+'/'+r.slug}>
+  {editorial&&r.media?.endsWith('.webp')&&<img className="record-photo" src={r.media} alt={r.title[l]} loading="lazy"/>}
+  <div className="record-copy">
   <h3>{detailLinks?<Link to={path(detailLinks+'/'+r.slug,l)}>{r.title[l]}</Link>:r.title[l]}</h3>
   <p>{r.body[l]}</p>
   <dl className="compact-record">{(recordFields[r.kind]||[]).map(([key,label])=>{
@@ -41,7 +45,7 @@ function CampaignRecords({records,l,detailLinks=null}){
   {r.date&&<p><time dateTime={r.date}>{date(r.date,l)}</time></p>}
   {r.source&&<p className="record-source">{l?'Reference':'संदर्भ'} · {r.source}</p>}
   {r.updatedAt&&<small>{l?'Updated':'अद्यतन'} · {date(r.updatedAt.slice(0,10),l)}</small>}
-  {r.media?.endsWith('.webp')&&<img className="record-photo" src={r.media} alt={r.title[l]} loading="lazy"/>}
+  {!editorial&&r.media?.endsWith('.webp')&&<img className="record-photo" src={r.media} alt={r.title[l]} loading="lazy"/>}
   {r.kind==='infrastructure'&&Number.isFinite(r.details?.latitude)&&Number.isFinite(r.details?.longitude)&&<a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.details.latitude+','+r.details.longitude)}>{l?'Show verified asset location':'पडताळलेले मालमत्ता ठिकाण पहा'} <ExternalLink size={15}/></a>}
   <RecordAttachments record={r} l={l}/>
  </div></article>)}</div>
@@ -114,7 +118,13 @@ export function CampaignPage({id,detail,l,items}){
    <a href={resolution+'#page='+criterion.page} className="button subtle"><FileText size={17}/>{l?'Read the official criterion and applicable targets':'अधिकृत निकष आणि लागू लक्ष्ये पहा'}</a>
    <section className="info-block"><h2>{l?'Approved local progress':'मंजूर स्थानिक प्रगती'}</h2>
    {records.length?<CampaignRecords records={records} l={l}/>:<p className="info-note">{l?'No approved local progress records are published for this criterion.':'या निकषासाठी मंजूर स्थानिक प्रगती नोंदी प्रकाशित झालेल्या नाहीत.'}</p>}
-   {records.filter(r=>r.details.target>0&&Number.isFinite(r.details.achieved)).map(r=><p key={r.slug}>{r.title[l]} · {new Intl.NumberFormat(l?'en-IN':'mr-IN',{style:'percent',maximumFractionDigits:1}).format(r.details.achieved/r.details.target)} {l?'of the recorded target':'नोंदवलेल्या लक्ष्यापैकी'}</p>)}</section>
+   {records.filter(r=>r.details.target>0&&Number.isFinite(r.details.achieved)).map(r=>{
+    const fraction=r.details.achieved/r.details.target
+    return <div className="record-progress" key={r.slug}>
+     <p>{r.title[l]} · {new Intl.NumberFormat(l?'en-IN':'mr-IN',{style:'percent',maximumFractionDigits:1}).format(fraction)} {l?'of the recorded target':'नोंदवलेल्या लक्ष्यापैकी'}</p>
+     <progress aria-label={r.title[l]} max={r.details.target} value={Math.min(r.details.achieved,r.details.target)}/>
+    </div>
+   })}</section>
    {evidence.length>0&&<section className="info-block"><h2>{l?'Supporting evidence':'पूरक पुरावे'}</h2><CampaignRecords records={evidence} l={l} detailLinks="campaign-evidence"/></section>}
    {projects.length>0&&<section className="info-block"><h2>{l?'Related development works':'संबंधित विकासकामे'}</h2><CampaignRecords records={projects} l={l} detailLinks="development-works"/></section>}
    <details className="faq"><summary>{l?'Related criteria in this component':'या घटकातील इतर निकष'}</summary><ul>{siblings.map(r=><li key={r.id}><Link to={path(campaignPath+'/'+r.slug,l)}>{r.id} · {r.title[l]}</Link></li>)}</ul></details>
@@ -138,15 +148,15 @@ export function CampaignPage({id,detail,l,items}){
  return <DocumentDirectory id={id} detail={detail} l={l} items={items}/>
 }
 function DocumentDirectory({id,detail,l,items}){
- const [category,setCategory]=useState('')
+ const [category,setCategory]=useState(''),[query,setQuery]=useState('')
  const records=recordEntries(items,id)
  const categories=[...new Set(records.map(r=>r.category).filter(Boolean))]
- const shown=detail?records.filter(r=>r.slug===detail):records.filter(r=>!category||r.category===category)
+ const shown=detail?records.filter(r=>r.slug===detail):records.filter(r=>(!category||r.category===category)&&[r.title[l],r.body[l],r.category,r.details?.financialYear].join(' ').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
  return <>
  {id==='campaign-evidence'&&<SourceButtons l={l}/>}
  {related[id]&&!detail&&<Links ids={related[id]} l={l}/>}
- {!detail&&categories.length>0&&<div className="filters"><label>{l?'Category':'वर्ग'} <select aria-label={l?'Category':'वर्ग'} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{l?'All categories':'सर्व वर्ग'}</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div>}
- {shown.length?<CampaignRecords records={shown} l={l} detailLinks={detail?null:id}/>:<p className="info-note">{l?'No approved local records have been published in this section.':'या विभागात मंजूर स्थानिक नोंदी अद्याप प्रकाशित झालेल्या नाहीत.'}</p>}
+ {!detail&&records.length>0&&<div className="filters"><input type="search" aria-label={l?'Search records':'नोंदी शोधा'} placeholder={l?'Search records':'नोंदी शोधा'} value={query} onChange={e=>setQuery(e.target.value)}/><label>{l?'Category':'वर्ग'} <select aria-label={l?'Category':'वर्ग'} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{l?'All categories':'सर्व वर्ग'}</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div>}
+ {shown.length?(!detail&&id==='campaign-evidence'?<DocumentTable records={shown} base={id} l={l}/>:<CampaignRecords records={shown} l={l} detailLinks={detail?null:id}/>):<p className="info-note">{records.length?(l?'No records match these filters.':'या निवडीसाठी नोंदी आढळल्या नाहीत.'):(l?'No approved local records have been published in this section.':'या विभागात मंजूर स्थानिक नोंदी अद्याप प्रकाशित झालेल्या नाहीत.')}</p>}
  {detail&&<Links ids={[id]} l={l}/>}
  </>
 }

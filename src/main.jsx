@@ -5,6 +5,7 @@ import i18next from 'i18next'
 import {MotionConfig,motion,useReducedMotion,animate} from 'framer-motion'
 import {MapPin,Search,Menu,X,ChevronDown,ChevronLeft,ChevronRight,Pause,Play,Users,House,BookOpen,Map, Megaphone,FileText,Leaf,Landmark,CalendarDays,ArrowUp,ExternalLink,Receipt,HandHeart,Droplets,Download,Printer,Languages,Contrast, Phone} from 'lucide-react'
 import {name,location,map,empty,provisional,stats,pages,groups,services,schemes,labels,portals,photos,photoSource,recordPages} from './content'
+import DocumentTable from './document-table'
 import Calendar from './calendar'
 import {about,figures,censusStatus,sourcePages} from './village-data'
 import {recordFields} from './record-fields'
@@ -34,7 +35,7 @@ function RouteLink({id='',children,...props}) {
  const l=useL()
  return <Link to={langPath(id,l)} {...props}>{children??pages[id]?.title[l]}</Link>
 }
-const icons={'residence-certificate':House,'marriage-registration':Users,'property-tax':Receipt,'water-tax':Droplets,schemes:HandHeart,'grievance-support':Megaphone,'application-downloads':Download}
+const icons={'residence-certificate':House,'marriage-registration':Users,'property-tax':Receipt,'water-tax':Droplets,schemes:HandHeart,'grievance-support':Megaphone,'application-downloads':Download,'digital-8a':Map,'emergency-helplines':Phone}
 const statIcons=[Users,House,BookOpen,Map]
 
 function Header({id}) {
@@ -138,13 +139,26 @@ function Hero(){
  </section>
 }
 function Counter({value}){
+ const node=useRef(null)
+ const counted=useRef(false)
  const reduce=useReducedMotion()
  const match=value.match(/^([\d,.]+)(.*)$/)
  const [display,setDisplay]=useState(value)
- useEffect(()=>{if(!match||reduce)return;const target=Number(match[1].replaceAll(',','')), decimals=match[1].split('.')[1]?.length||0
- const controls=animate(0,target,{duration:.95,onUpdate:n=>setDisplay(n.toLocaleString('en',{minimumFractionDigits:decimals,maximumFractionDigits:decimals})+match[2])})
- return ()=>controls.stop()},[value,reduce])
- return <strong aria-label={value}>{display}</strong>
+ useEffect(()=>{
+  if(!match||reduce||counted.current||!('IntersectionObserver' in window))return
+  let animation
+  const observer=new IntersectionObserver(([entry])=>{
+   if(!entry.isIntersecting)return
+   observer.disconnect()
+   counted.current=true
+   const target=Number(match[1].replaceAll(',',''))
+   const decimals=match[1].split('.')[1]?.length||0
+   animation=animate(0,target,{duration:.95,onUpdate:n=>setDisplay(n.toLocaleString('en',{minimumFractionDigits:decimals,maximumFractionDigits:decimals})+match[2])})
+  })
+  observer.observe(node.current)
+  return ()=>{observer.disconnect();if(animation){animation.stop();setDisplay(value)}}
+ },[value,reduce])
+ return <strong ref={node}><span className="visually-hidden">{value}</span><span aria-hidden="true">{reduce?value:display}</span></strong>
 }
 function StatStrip(){
  const l=useL(),{items}=useContext(Content)
@@ -157,7 +171,7 @@ function StatStrip(){
  return <section className="stats"><div className="wrap"><div className="stats-grid">{display.map(([value,m,e],i)=>{const Icon=statIcons[i];return <div key={e}><Icon size={27}/><span><Counter key={value} value={value}/><small>{l?e:m}</small></span></div>})}</div><p><RouteLink id="village-statistics">{label}</RouteLink></p></div></section>
 }
 function SectionHead({eyebrow,heading,body,children}){
- return <div className="section-head"><div>{eyebrow&&<p className="eyebrow">{eyebrow}</p>}<h2>{heading}</h2>{body&&<p>{body}</p>}</div>{children}</div>
+ return <div className="section-head public-reveal"><div>{eyebrow&&<p className="eyebrow">{eyebrow}</p>}<h2>{heading}</h2>{body&&<p>{body}</p>}</div>{children}</div>
 }
 function Catalog({kind,compact=false}){
  const l=useL(),{items}=useContext(Content)
@@ -167,7 +181,7 @@ function Catalog({kind,compact=false}){
  const {search}=useLocation()
  const [query,setQuery]=useState(''),[category,setCategory]=useState(()=>new URLSearchParams(search).get('category')||'')
  const filtered=all.filter(r=>(!category||r.category===category)&&matches(r,query))
- const quickSlugs=['birth-certificate','death-certificate','property-tax','water-tax','schemes','application-downloads','grievance-support','assessment-extract']
+ const quickSlugs=['birth-certificate','death-certificate','property-tax','water-tax','schemes','application-downloads','grievance-support','digital-8a']
  const visible=compact?quickSlugs.map(slug=>filtered.find(r=>r.slug===slug)).filter(Boolean):filtered
  return <>
  {!compact&&<div className="filters"><input type="search" aria-label={i18next.t('search',{lng:l?'en':'mr'})} placeholder={i18next.t('search',{lng:l?'en':'mr'})} value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label={l?'Category':'वर्ग'} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{i18next.t('all',{lng:l?'en':'mr'})}</option>{[...new Set(all.map(x=>x.category).filter(Boolean))].map(c=><option value={c} key={c}>{labels[c]?.[l]||c}</option>)}</select></div>}
@@ -180,7 +194,7 @@ function mergedCatalog(base,records){return [...base.filter(x=>!records.some(r=>
 function Empty({v=empty}){return <div className="empty"><FileText size={24}/><p><T v={v}/></p></div>}
 function AboutBlock({onHome=true}){
  const l=useL()
- return <section className="section about-section"><div className="wrap editorial">
+ return <section className="section about-section"><div className="wrap editorial public-reveal">
   <figure><img src="/photos/landscape-small.webp" alt={photos[2][l+1]} loading="lazy"/><figcaption>{photos[2][l+1]}</figcaption></figure>
   <div><p className="eyebrow"><T v={['आपलं गाव, आपला अभिमान','Our village']}/></p><h2><T v={['आपलं माळशिरस, आपला अभिमान.','Our Malshiras, Our Pride.']}/></h2>
   {(onHome?[about[0],about[2]]:about).map(paragraph=><p key={paragraph[1]}>{paragraph[l]}</p>)}
@@ -197,6 +211,12 @@ function Home(){
   ['village-initiatives',['initiatives']],['public-participation',['participation']],
   ['awards-visits',['awards','official-visits']],['media-centre',['press']]
  ]
+ const featureTitles={
+  'development-works':['ग्रामविकासाची नवी दिशा','Village development showcase'],
+  'public-participation':['एक गाव, एक संकल्प','One village, a shared commitment'],
+  'awards-visits':['माळशिरसचा गौरव','Malshiras honours'],
+  'media-centre':['माध्यमांच्या नजरेतून माळशिरस','Malshiras in the media']
+ }
  const campaignIcons=[Landmark,Receipt,Droplets,HandHeart,House,Users,Leaf,BookOpen]
  return <>
  <Hero/><StatStrip/>
@@ -204,21 +224,22 @@ function Home(){
  <section className="campaign-home"><div className="wrap campaign-home-layout">
  <div><p className="eyebrow"><T v={['ग्रामविकास आणि लोकसहभाग','Rural development and public participation']}/></p><h2>{campaignTitle[l]}</h2>
  <p><T v={['सुधारित प्रश्नावलीतील आठ घटक, मंजूर स्थानिक नोंदी आणि सार्वजनिक पुरावे एकाच ठिकाणी पहा.','Explore the eight components of the revised questionnaire, approved local records and public evidence.']}/></p>
- <div className="actions"><RouteLink id={campaignPath} className="button primary"><T v={['निकष पहा','Browse criteria']}/></RouteLink><RouteLink id="campaign-evidence" className="button subtle"/></div></div>
+ <div className="actions"><RouteLink id={campaignPath} className="button gold"><T v={['निकष पहा','Browse criteria']}/><ExternalLink size={16}/></RouteLink><RouteLink id="campaign-evidence" className="button subtle"/></div></div>
  <div className="campaign-home-meta"><FileText size={25}/><strong><T v={['शासन निर्णय · ११ ऑक्टोबर २०२६','Government resolution · 11 October 2026']}/></strong>
  <span><T v={['अभियान कालावधी ३१ मार्च २०२७ पर्यंत','Campaign runs through 31 March 2027']}/></span><a href={resolution}><T v={['सुधारित परिशिष्ट अ पहा','Read revised Annexure A']}/> <ExternalLink size={15}/></a></div>
- <div className="campaign-home-categories">{components.map((component,i)=>{const Icon=campaignIcons[i];return <RouteLink key={component[1]} to={langPath(campaignPath,l)+'?component='+(i+1)}><Icon size={21}/><span>{component[l]}</span><ChevronRight size={16}/></RouteLink>})}</div>
+ <div className="campaign-home-categories public-reveal">{components.map((component,i)=>{const Icon=campaignIcons[i];return <RouteLink key={component[1]} to={langPath(campaignPath,l)+'?component='+(i+1)}><Icon size={21}/><span>{component[l]}</span><ChevronRight size={16}/></RouteLink>})}</div>
  </div></section>
  <section className="section"><div className="wrap"><SectionHead eyebrow={l?'Resident resources':'ग्रामस्थांसाठी'} heading={pages['citizen-services'].title[l]} body={pages['citizen-services'].body[l]}><RouteLink id="citizen-services" className="button subtle"><T v={['सर्व सेवा','All services']}/></RouteLink></SectionHead><Catalog kind="services" compact/></div></section>
  <AboutBlock/>
  {featured.map(([id,kinds])=>{
   const records=items.filter(r=>kinds.includes(r.kind))
   if(!records.length)return null
-  return <section className="section" key={id}><div className="wrap"><SectionHead heading={pages[id].title[l]}><RouteLink className="button subtle" id={id}><T v={['सर्व नोंदी','View all records']}/></RouteLink></SectionHead>
+  return <section className="section" key={id}><div className="wrap"><SectionHead heading={featureTitles[id]?.[l]||pages[id].title[l]}><RouteLink className="button subtle" id={id}><T v={['सर्व नोंदी','View all records']}/></RouteLink></SectionHead>
   <RecordShowcase id={id} records={records.slice(0,3)}/>
-  {id==='development-works'&&comparison&&<div className="homepage-comparison"><Suspense fallback={null}><ProjectComparison record={comparison} l={l}/></Suspense><RouteLink id={'development-works/'+comparison.slug}>{comparison.title[l]}</RouteLink></div>}
+  {id==='development-works'&&comparison&&<div className="homepage-comparison"><h2><T v={['बदलते माळशिरस','Changing Malshiras']}/></h2><Suspense fallback={null}><ProjectComparison record={comparison} l={l}/></Suspense><RouteLink id={'development-works/'+comparison.slug}>{comparison.title[l]}</RouteLink></div>}
   </div></section>
  })}
+ <DevelopmentJourney records={items.filter(r=>r.kind==='projects')} limit={3}/>
  <section className="section"><div className="wrap governance-grid">
  {['infrastructure-register','government-schemes','transparency'].map(id=><article key={id}><h2><RouteLink id={id}/></h2><p>{pages[id].body[l]}</p></article>)}
  </div></section>
@@ -240,14 +261,29 @@ function Gallery(){
 function RecordShowcase({id,records}){
  const l=useL()
  const profiles=id==='representatives'
- return <div className={profiles?'profile-grid':id==='development-works'?'project-grid':'feature-grid'}>{records.map(r=><article key={r.kind+'/'+r.slug} className="feature-card">
+ return <div className={profiles?'profile-grid':id==='development-works'?'project-grid':id==='media-centre'?'feature-grid press-grid':'feature-grid'}>{records.map(r=><article key={r.kind+'/'+r.slug} className="feature-card">
   {r.media?.endsWith('.webp')&&<div className="feature-image"><img src={r.media} alt={r.title[l]} loading="lazy"/></div>}
   <div className="feature-copy">
    {(r.details?.designation?.[l]||r.category)&&<span className="feature-label">{r.details?.designation?.[l]||r.category}</span>}
-   <h3><RouteLink id={id+'/'+r.slug}>{r.title[l]}</RouteLink></h3>
+   <h3><RouteLink className="editorial-link" id={id+'/'+r.slug}>{r.title[l]} <ChevronRight size={16} aria-hidden="true"/></RouteLink></h3>
    {profiles?r.details?.contact?.[l]&&<RouteLink id={id+'/'+r.slug}><T v={['अधिकृत संपर्क','Official contact']}/></RouteLink>:<p>{r.details?.outcome?.[l]||r.body[l]}</p>}
    {(r.details?.projectStatus?.[l]||r.date)&&<small>{r.details?.projectStatus?.[l]} {r.date&&<time dateTime={r.date}>{r.date}</time>}</small>}
   </div></article>)}</div>
+}
+function DevelopmentJourney({records,limit=records.length}){
+ const l=useL()
+ const today=new Date().toISOString().slice(0,10)
+ const milestones=records.filter(r=>r.details?.endDate&&r.details.endDate<=today&&r.details?.outcome?.[l])
+  .sort((a,b)=>b.details.endDate.localeCompare(a.details.endDate)).slice(0,limit)
+ if(!milestones.length)return null
+ return <section className="section development-journey"><div className="wrap"><SectionHead heading={l?'Development journey':'विकासाचा प्रवास'}/>
+ <ol className="journey-list public-reveal">{milestones.map(r=><li key={r.slug}>
+  <time dateTime={r.details.endDate}>{r.details.endDate}</time>
+  <div><h3><RouteLink className="editorial-link" id={'development-works/'+r.slug}>{r.title[l]} <ChevronRight size={16} aria-hidden="true"/></RouteLink></h3><p>{r.details.outcome[l]}</p>
+   {r.source&&<small>{l?'Reference':'संदर्भ'} · {r.source}</small>}
+  </div>
+  {r.media?.endsWith('.webp')&&<img src={r.media} alt={r.title[l]} loading="lazy"/>}
+ </li>)}</ol></div></section>
 }
 function RecordList({id}){
  const {items,error,loading,retry}=useContext(Content),l=useL()
@@ -263,7 +299,7 @@ function RecordList({id}){
  {id!=='events'&&records.length>0&&<div className="filters"><input type="search" placeholder={i18next.t('search',{lng:l?'en':'mr'})} aria-label={i18next.t('search',{lng:l?'en':'mr'})} value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label={l?'Category':'वर्ग'} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{i18next.t('all',{lng:l?'en':'mr'})}</option>{[...new Set(records.map(r=>r.category).filter(Boolean))].map(c=><option key={c}>{c}</option>)}</select></div>}
  {!shown.length&&loading&&<p className="info-note" role="status"><T v={['नोंदी लोड होत आहेत','Loading published records']}/></p>}
  {!shown.length&&!loading&&<p className="info-note"><T v={error?['माहिती सध्या लोड होत नाही.','Published records are currently unavailable.']:records.length?['जुळणारे निकाल नाहीत.','No matching results.']:['सध्या मंजूर नोंदी प्रसिद्ध झालेल्या नाहीत.','No approved records have been published yet.']}/>{error&&<> <button type="button" className="button subtle" onClick={retry}><T v={['पुन्हा प्रयत्न करा','Retry']}/></button></>}</p>}
- {['representatives','development-works'].includes(id)?<RecordShowcase id={id} records={shown}/>:<div className="record-list">{shown.map(r=><article key={r.slug}><div><h3><RouteLink id={id+'/'+r.slug}>{r.title[l]}</RouteLink></h3><p>{r.body[l]}</p></div>{r.date&&<time dateTime={r.date}>{r.date}</time>}{r.media&&<a href={r.media} aria-label={l?'Open attachment':'दस्तऐवज उघडा'}><Download/></a>}</article>)}</div>}
+ {['transparency','downloads'].includes(id)?<DocumentTable records={shown} base={id} l={l}/>:['representatives','development-works'].includes(id)?<RecordShowcase id={id} records={shown}/>:<div className="record-list">{shown.map(r=><article key={r.slug}><div><h3><RouteLink id={id+'/'+r.slug}>{r.title[l]}</RouteLink></h3><p>{r.body[l]}</p></div>{r.date&&<time dateTime={r.date}>{r.date}</time>}{r.media&&<a href={r.media} aria-label={l?'Open attachment':'दस्तऐवज उघडा'}><Download/></a>}</article>)}</div>}
  </>
 }
 const contactText=['नकाशावरील दुवा गावाकडे नेतो. कार्यालयाचे अचूक ठिकाण आणि भेटीची वेळ स्थानिक पातळीवर तपासा.','The map points to the village. Confirm the exact office location and visiting hours locally before travelling.']
@@ -287,12 +323,15 @@ function Inner({id,detail}){
  <dl className="detail-fields">{(recordFields[item.kind||(id==='government-schemes'?'schemes':'services')]||[]).map(([key,label])=>{const value=item.details?.[key];const display=Array.isArray(value)?value[l]:value;return display!==undefined&&display!==''?<div key={key}><dt>{label[l]}</dt><dd>{display}</dd></div>:null})}</dl>
  {id==='government-schemes'&&item.kind&&!item.details?.eligibility&&<p>{l?'Consult the official site for current eligibility, required documents and how to apply.':'अद्ययावत पात्रता, आवश्यक कागदपत्रे आणि अर्ज प्रक्रियेसाठी अधिकृत संकेतस्थळ पहा.'}</p>}
  {id==='development-works'&&item.beforePhoto&&item.afterPhoto&&<Suspense fallback={null}><ProjectComparison record={item} l={l}/></Suspense>}
+ {item.slug==='emergency-helplines'&&id==='citizen-services'&&<a href="tel:112" className="button primary"><Phone size={18}/><T v={['११२ वर कॉल करा','Call 112']}/></a>}
  <DetailGuidance item={item} scheme={id==='government-schemes'} l={l}/>
  {item.source&&<p>{l?'Source':'संदर्भ'} — {item.source}</p>}{item.date&&<time dateTime={item.date}>{item.date}</time>}{item.media?.endsWith('.webp')&&<img className="detail-photo" src={item.media} alt={heading}/>} {item.media&&<p><a className="button subtle" href={item.media}><Download size={18}/><T v={['संलग्न दस्तऐवज','Open attachment']}/></a></p>}
  {!item.url&&!item.kind&&id==='citizen-services'&&<RouteLink id="contact" className="button primary"/>}
  {item.url&&(item.url.startsWith('/')?<RouteLink id={item.url.slice(1)} className="button primary">{pages[item.url.slice(1)]?.title[l]||(l?'Open link':'दुवा उघडा')}</RouteLink>:<a href={item.url} className="button primary"><ExternalLink size={17}/><T v={['अधिकृत संकेतस्थळ','Official website']}/></a>)} <button className="button subtle" onClick={()=>window.print()}><Printer size={17}/><T v={['छापा','Print']}/></button></article>:<>
  {id==='citizen-services'&&<Catalog kind="services"/>}
  {id==='government-schemes'&&<Catalog kind="schemes"/>}
+ {id==='citizen-services'&&<div className="link-grid info-block"><RouteLink id="healthcare"/><RouteLink id="government-schemes/mgnrega"><T v={['मनरेगा मार्गदर्शन','MGNREGA guidance']}/></RouteLink></div>}
+ {id==='development-works'&&<DevelopmentJourney records={items.filter(r=>r.kind==='projects')}/>}
  {id==='gallery'&&<Gallery/>}
  {id==='about-village'&&<AboutBlock onHome={false}/>}
  {(id==='history'||id==='tourism')&&<><div className="editorial"><figure><img src="/photos/temple-small.webp" alt={photos[0][l+1]}/></figure><div><h2><T v={['श्री भुलेश्वर मंदिर','Shri Bhuleshwar Temple']}/></h2><p>{pages.tourism.body[l]}</p><p><T v={['भेटीदरम्यान स्थानिक सूचनांचे पालन करा आणि शिल्पांचे जतन करा.','Follow local visitor instructions and help preserve the carvings.']}/></p><p><a href="https://ncf.nic.in/annual_reports/NCF_2018-19_ENGLISH.pdf#page=39"><T v={['राष्ट्रीय संस्कृती निधीचा अहवाल','National Culture Fund report']}/></a></p><a href={map} className="button primary"><MapPin size={17}/><T v={['दिशा पहा','Get directions']}/></a></div></div>{id==='tourism'&&<Gallery/>}</>}
@@ -381,6 +420,18 @@ function App(){
   document.querySelector('meta[name=description]').content=seo?.body[l]||record?.body[l]||pages[id]?.body[l]||name[l]
   for(const lang of ['mr','en','canonical']){let link=document.querySelector(lang==='canonical'?'link[rel=canonical]':'link[hreflang="'+lang+'"]');if(!link){link=document.createElement('link');link.dataset.locale=lang;document.head.append(link)}link.rel=lang==='canonical'?'canonical':'alternate';if(lang!=='canonical')link.hreflang=lang;link.href=window.location.origin+langPath([id,detail,...rest].filter(Boolean).join('/'),lang==='canonical'?l:Number(lang==='en'))}
  },[pathname,l,id,detail,admin,content])
+ useEffect(()=>{
+  if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(!entry.isIntersecting)continue
+    entry.target.classList.add('revealed')
+    observer.unobserve(entry.target)
+   }
+  },{threshold:.1})
+  document.querySelectorAll('.public-reveal:not(.revealed)').forEach(el=>observer.observe(el))
+  return ()=>observer.disconnect()
+ },[pathname,content.items])
  useEffect(()=>{window.scrollTo(0,0)},[pathname])
  return <Locale.Provider value={l}><Content.Provider value={{...content,retry:()=>setRequest(n=>n+1)}}><MotionConfig reducedMotion="user">
  <Header id={[id,detail,...rest].filter(Boolean).join('/')}/>

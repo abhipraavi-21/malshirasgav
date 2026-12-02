@@ -1,4 +1,19 @@
 export const serviceGuide={
+ 'digital-8a':[
+ ['महाराष्ट्रातील महसूल खात्याचा स्वाक्षरीत उतारा हवा असलेले नागरिक.','People who need a signed extract of a Maharashtra revenue account.'],
+ ['जिल्हा, तालुका, गाव आणि खाते क्रमांक तयार ठेवा.','Keep the district, taluka, village and account number ready.'],
+ ['महाभूमीवर प्रवेश करून डिजिटल स्वाक्षरीत ८अ निवडा. खाते क्रमांकाने शोधा आणि अधिकृत सूचनांनुसार उतारा डाउनलोड करा.','Sign in to MahaBhumi, select Digitally Signed 8A, search by account number and follow the official download instructions.'],
+ ['जमाबंदी आयुक्त आणि भूमी अभिलेख विभाग, महाराष्ट्र.','Settlement Commissioner and Land Records Department, Maharashtra.'],
+ ['ग्रामपंचायतीचा नमुना ८ कुठे मिळेल?','Where do I find Panchayat Form 8?','मालमत्ता आकारणी उतारा सेवेमध्ये नमुना ८ ची माहिती पहा.','See the property assessment extract guidance for Panchayat Form 8.']
+ ],
+ 'self-declaration':[
+ ['ज्या सेवेसाठी विभागाने स्वयंघोषणापत्र मागितले आहे त्या सेवेचे अर्जदार.','Applicants whose chosen service requires a self-declaration.'],
+ ['त्या सेवेचा विहित नमुना आणि विभागाने मागितलेले पूरक पुरावे.','Use the prescribed format and supporting evidence listed for that service.'],
+ ['आपले सरकारवर सेवा निवडा, कागदपत्रांची यादी तपासा आणि विभागाच्या सूचनेनुसार स्वाक्षरी केलेला नमुना जोडा.','Select your service on Aaple Sarkar, check the document list and submit the signed form as instructed.'],
+ ['संबंधित सेवा पुरवणारा विभाग.','The department responsible for the selected service.'],
+ ['एकच नमुना सर्व सेवांसाठी वापरता येतो का?','Can I reuse one form for every service?','अर्ज सादर करण्यापूर्वी संबंधित विभागाने दिलेला नमुना तपासा.','Check the form prescribed by the relevant department before submitting.']
+ ],
+
  'birth-certificate':[
  ['नोंद झालेल्या जन्माचा उतारा हवा असलेली व्यक्ती, पालक किंवा अधिकृत अर्जदार.','A person seeking an existing birth record, a parent or an authorised applicant.'],
  ['जन्मतारीख, जन्मस्थळ, पालकांची नावे आणि उपलब्ध नोंद क्रमांक. पोर्टलने मागितल्यास ओळख किंवा अधिकृततेचा पुरावा द्या.','Keep the date and place of birth, parents’ names and any registration number. Provide identity or authorisation evidence if requested.'],

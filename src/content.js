@@ -64,6 +64,9 @@ export const services=[
  ['water-tax','पाणीपट्टी','Water Tax','tax',null,'पाणी जोडणी क्रमांक आणि मागील पावतीसह शुल्काची चौकशी करा.','Ask the Panchayat office about charges using your connection number and prior receipt.'],
  ['schemes','शासकीय योजना','Government Schemes','support','/government-schemes','पात्रता आणि अर्जासाठी अधिकृत दुवे पाहा.','Find eligibility guidance and official application links.'],
  ['grievance-support','तक्रार निवारण','Grievance Support','support','/grievances','तक्रार प्रक्रियेची सद्यस्थिती पाहा.','Check the current grievance submission arrangements.'],
+ ['digital-8a','डिजिटल स्वाक्षरीत ८अ','Digitally Signed 8A','land','https://digitalsatbara.mahabhumi.gov.in/DSLR/Login/Login/','महाभूमीच्या अधिकृत पोर्टलवर महसूल खात्याचा डिजिटल स्वाक्षरीत ८अ उतारा मिळवा. हा ग्रामपंचायतीचा मालमत्ता आकारणी नमुना ८ यापेक्षा वेगळा आहे.','Get a digitally signed revenue account extract from MahaBhumi. Digital 8A is separate from the Panchayat’s property assessment Form 8.'],
+ ['self-declaration','स्वयंघोषणापत्र मार्गदर्शन','Self-declaration Guidance','support',serviceSite,'निवडलेल्या सेवेसाठी संबंधित विभागाने दिलेला स्वयंघोषणापत्राचा नमुना आणि कागदपत्रांची यादी तपासा.','Check the prescribed self-declaration format and document checklist for your chosen service.'],
+ ['emergency-helplines','आपत्कालीन मदत','Emergency Helplines','support','https://www.mha.gov.in/emergency-response-support-system-erss','पोलीस, अग्निशमन किंवा वैद्यकीय आपत्कालीन मदतीसाठी ११२ वर संपर्क करा.','Call 112 for urgent police, fire or medical emergency assistance.'],
  ['application-downloads','अर्ज डाउनलोड','Application Downloads','support','/downloads','मंजूर अर्ज आणि दस्तऐवज शोधा.','Find approved forms and documents.']
 ].map(entry)
 export const schemes=[
@@ -80,7 +83,7 @@ export const schemes=[
  ['ujjwala','प्रधानमंत्री उज्ज्वला योजना','PM Ujjwala Yojana','housing','https://www.pmuy.gov.in/','पात्र कुटुंबांसाठी एलपीजी जोडणी सहाय्य.','LPG connection support for eligible households.'],
  ['mahadbt','महाडीबीटी','MahaDBT','farming','https://mahadbt.maharashtra.gov.in/','महाराष्ट्रातील विविध लाभ योजनांसाठी अर्ज पोर्टल.','Maharashtra portal for applications to various benefit schemes.']
 ].map(entry)
-export const labels={certificates:['दाखले','Certificates'],tax:['कर','Taxes'],support:['सहाय्य','Support'],housing:['घर व कुटुंब','Housing & households'],farming:['शेती','Agriculture'],infrastructure:['पायाभूत सुविधा','Infrastructure'],employment:['रोजगार','Employment'],health:['आरोग्य','Health']}
+export const labels={land:['भूमी अभिलेख','Land records'],certificates:['दाखले','Certificates'],tax:['कर','Taxes'],support:['सहाय्य','Support'],housing:['घर व कुटुंब','Housing & households'],farming:['शेती','Agriculture'],infrastructure:['पायाभूत सुविधा','Infrastructure'],employment:['रोजगार','Employment'],health:['आरोग्य','Health']}
 export const portals=[
  ['आपले सरकार','Aaple Sarkar',serviceSite],['ई-ग्रामस्वराज','eGramSwaraj','https://egramswaraj.gov.in/'],
  ['मेरी पंचायत','Meri Panchayat','https://meripanchayat.gov.in/'],['महाडीबीटी','MahaDBT','https://mahadbt.maharashtra.gov.in/'],
