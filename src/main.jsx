@@ -1,4 +1,4 @@
-import React,{useState,useEffect,createContext,useContext,lazy,Suspense} from 'react'
+import React,{useState,useEffect,useLayoutEffect,useRef,createContext,useContext,lazy,Suspense} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BrowserRouter,Link,NavLink,useLocation,useNavigate} from 'react-router-dom'
 import i18next from 'i18next'
@@ -71,10 +71,24 @@ function Hero(){
  useEffect(()=>{if(!playing||reduce||hover)return;const id=setInterval(()=>setIdx(i=>(i+1)%all.length),6500);return()=>clearInterval(id)},[playing,reduce,hover,all.length])
  const s=all[idx%all.length]
  const templePhoto=!s.media&&s.image==='temple'
+ const heroRef=useRef(null)
+ useLayoutEffect(()=>{
+  const hero=heroRef.current
+  const headerElements=document.querySelectorAll('.utility, .brand, .navigation')
+  function updateHeight(){
+   const headerHeight=Array.from(headerElements, el=>el.getBoundingClientRect().height).reduce((total,height)=>total+height,0)
+   hero.style.setProperty('--portal-header-height',headerHeight+'px')
+  }
+  const observer=new ResizeObserver(updateHeight)
+  headerElements.forEach(el=>observer.observe(el))
+  updateHeight()
+  return ()=>observer.disconnect()
+ },[])
+
  function move(n){setPlaying(false);setIdx((idx+n+all.length)%all.length)}
- return <section className="hero" aria-roledescription={l?'carousel':'छायाचित्र मालिका'} aria-label={name[l]} onMouseEnter={()=>setHover(true)} onMouseLeave={()=>setHover(false)} onFocusCapture={()=>setHover(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHover(false)}}>
+ return <section ref={heroRef} className="hero" aria-roledescription={l?'carousel':'छायाचित्र मालिका'} aria-label={name[l]} onMouseEnter={()=>setHover(true)} onMouseLeave={()=>setHover(false)} onFocusCapture={()=>setHover(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHover(false)}}>
   <picture key={s.image}><source media="(max-width: 690px)" srcSet={s.media||'/photos/'+s.image+'-small.webp'}/><img className={'hero-image'+(templePhoto?' hero-image-temple':'')} src={s.media||'/photos/'+s.image+'.webp'} alt="" fetchPriority={idx===0?'high':'auto'}/></picture>
-  <div className="wrap hero-inner">
+  <div className={'wrap hero-inner'+(templePhoto?' hero-inner-featured':'')}>
    <motion.div key={idx} className="hero-copy" initial={reduce?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.35}}>
     <span className="hero-location"><MapPin size={16}/>{location[l]}</span>
     <p className="eyebrow hero-tag"><T v={['परंपरा • प्रगती • पारदर्शकता','Heritage • Progress • Transparency']}/></p>
@@ -82,7 +96,6 @@ function Hero(){
     <p className="hero-description">{s.description[l]}</p>
     <div className="actions"><RouteLink id={s.link} className="button gold">{pages[s.link]?.title[l]||(l?'Learn more':'अधिक माहिती')}</RouteLink><RouteLink id="about-village" className="button outline"><T v={['गावाविषयी जाणून घ्या','Discover Our Village']}/></RouteLink></div>
    </motion.div>
-   {templePhoto&&<RouteLink id="tourism" className="hero-photo-link"><Landmark size={18}/><T v={['श्री भुलेश्वर मंदिर','Shri Bhuleshwar Temple']}/></RouteLink>}
    <div className="hero-controls" aria-label={l?'Slide controls':'छायाचित्र नियंत्रणे'}>
     <button onClick={()=>move(-1)} aria-label={i18next.t('previous',{lng:l?'en':'mr'})}><ChevronLeft size={20}/></button>
     {all.map((slide,i)=><button key={slide.image} className={'dot '+(i===idx?'selected':'')} aria-label={slide.lines[l].join(' ')} aria-current={i===idx?'true':undefined} onClick={()=>move(i-idx)}><span/></button>)}
